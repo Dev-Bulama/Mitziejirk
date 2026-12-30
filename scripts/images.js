@@ -23,10 +23,10 @@ async function dish(key, [file, brightness]) {
   const h = Math.min(meta.height, Math.floor(meta.width * 5 / 4));
   const w = Math.floor(h * 4 / 5);
   const box = { left: Math.floor((meta.width - w) / 2), top: Math.floor((meta.height - h) / 2), width: w, height: h };
-  for (const target of [400, 800, 1200]) {
+  for (const target of [280, 400, 600, 800, 1200]) {
     const width = Math.min(target, w); // never enlarge
     const pipe = () => sharp(input).extract(box).resize({ width }).modulate({ brightness });
-    await pipe().webp({ quality: 74 }).toFile(path.join(out, 'dishes', `${key}-${target}.webp`));
+    await pipe().webp({ quality: 68 }).toFile(path.join(out, 'dishes', `${key}-${target}.webp`));
     await pipe().jpeg({ quality: 76, mozjpeg: true }).toFile(path.join(out, 'dishes', `${key}-${target}.jpg`));
   }
 }
@@ -58,7 +58,6 @@ async function brand() {
 (async () => {
   fs.mkdirSync(path.join(out, 'dishes'), { recursive: true });
   await Promise.all([brand(), ...Object.entries(dishes).map(([k, v]) => dish(k, v))]);
-  const files = require.resolve('@fontsource-variable/archivo/package.json').replace('package.json', 'files/');
-  fs.copyFileSync(`${files}archivo-latin-standard-normal.woff2`, path.join(root, 'public/fonts/archivo.woff2'));
-  console.log('Images and font ready.');
+  // The font (Archivo, SIL Open Font License) is committed ready-made: Latin letters, weights 400-800, widths 100-118%.
+  console.log('Images ready.');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -5,12 +5,11 @@
   <ol class="strip" data-strip>
     <% a.days.forEach((d, i) => { const on = day && d.date === day.date; %>
     <li>
-      <button class="day" name="date" value="<%= d.date %>" <%- on ? 'aria-current="date"' : '' %> <%- d.orderable ? '' : 'disabled' %>
-        aria-label="<%= sched.name.full(d.date) %>, <%= d.statusLabel %><%= d.orderable && !d.rules.delivery && d.status !== 'pickup_only' ? ', pickup only' : '' %>">
+      <button class="day" name="date" value="<%= d.date %>" <%- on ? 'aria-current="date"' : '' %> <%- d.orderable ? '' : 'disabled' %>>
         <span class="text-[15px] font-bold leading-snug"><%= sched.name.weekdayShort(d.date) %></span>
         <span class="num"><%= sched.name.dayNumber(d.date) %></span>
         <span class="text-[14px] leading-tight"><%= sched.name.month(d.date) %></span>
-        <span class="st"><span class="dot <%= dots[d.status] %>"></span><%= d.statusLabel %></span>
+        <span class="st"><span class="dot <%= dots[d.status] %>"></span><%= d.statusLabel %><% if (d.orderable && !d.rules.delivery && d.status !== 'pickup_only') { %><span class="sr-only">, pickup only</span><% } %></span>
       </button>
     </li>
     <% }) %>

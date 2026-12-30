@@ -13,7 +13,11 @@
     "css": "tailwindcss -i src/css/app.css -o public/css/app.css --minify",
     "images": "node scripts/images.js",
     "migrate": "node scripts/migrate.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "setup": "node scripts/migrate.js && node scripts/seed.js",
+    "admin": "node scripts/create-admin.js",
+    "demo": "node scripts/demo-data.js",
+    "screenshots": "node scripts/screenshots.js"
   },
   "repository": {
     "type": "git",
@@ -39,10 +43,10 @@
     "stripe": "^23.4.0"
   },
   "devDependencies": {
-    "@fontsource-variable/archivo": "^6.0.2",
     "tailwindcss": "^3.4.19"
   },
   "engines": {
     "node": ">=20.9"
-  }
+  },
+  "private": true
 }

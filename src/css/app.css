@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face { font-family: Archivo; src: url('/fonts/archivo.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: Archivo; src: url('/fonts/archivo.woff2') format('woff2'); font-weight: 400 800; font-stretch: 100% 118%; font-display: swap; }
 
 @layer base {
   :root { --jerk-red: #ED1A23; --jerk-red-deep: #CF111A; --char: #1F1F1F; --paper: #FFFFFF; --ash: #F4F4F2; --flag-green: #00A34D; --flag-green-deep: #007A3A; --flag-gold: #E6E51A; --smoke: #5C5C5C; }
@@ -37,6 +37,7 @@
   .field label, .field legend, .label { @apply block font-bold mb-1; }
   .field input:not([type='checkbox'], [type='radio']), .field select, .field textarea, .input { @apply w-full min-h-[48px] px-3 py-2 rounded bg-white text-char text-[17px]; border: 1.5px solid #85857F; }
   .field input[aria-invalid='true'], .field textarea[aria-invalid='true'], .field select[aria-invalid='true'] { @apply border-red-deep; border-width: 2px; }
+  a[href^='tel:'] { white-space: nowrap; }
   .hint { @apply text-base text-smoke mt-1; }
   .error { @apply flex gap-1.5 items-start text-base font-bold text-red-deep mt-1; }
   .error svg { flex: none; margin-top: 2px; }
@@ -65,7 +66,7 @@
   .panel { @apply bg-red-deep text-white p-4 md:p-6 rounded-b md:rounded-tr; }
   .panel .input { border-color: #fff; min-height: 52px; }
 
-  .seg { @apply grid grid-cols-2 gap-1 p-1 rounded bg-white/20; }
+  .seg { @apply grid grid-cols-2 gap-1 p-1 rounded; background: rgb(0 0 0 / .2); }
   .seg button, .seg label { @apply flex items-center justify-center gap-2 min-h-touch px-3 rounded font-bold cursor-pointer; }
   .seg [aria-pressed='true'] { @apply bg-white text-char; }
   .seg [disabled] { @apply cursor-not-allowed line-through opacity-80; }
@@ -132,7 +133,7 @@
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes side { from { transform: translateX(40px); opacity: 0; } }
 @keyframes bump { 50% { transform: scale(1.12); } }
-@media print { .no-print { display: none !important; } body { font-size: 13px; } .card { border: 0; padding: 0; } @page { margin: 12mm; } }
+@media print { .no-print { display: none !important; } .tag { background: none !important; color: #000 !important; border: 1px solid #000; } body { font-size: 13px; } .card { border: 0; padding: 0; } @page { margin: 12mm; } }
 @layer components {
   .dish-shot { @apply block w-full object-cover bg-ash; height: 44vw; max-height: 300px; min-height: 200px; object-position: 50% 60%; }
   .dish-buy { @apply flex gap-2 sticky bottom-0 bg-paper py-3 -mx-4 px-4 border-t border-line; }
@@ -153,3 +154,4 @@
 .js p.js-need { display: block; }
 @media (max-width: 1023px) { .js #nav:not(.show) { display: none; } }
 @media (min-width: 1024px) { .js [data-nav] { display: none; } }
+@media (min-width: 768px) and (max-width: 1100px) { main .dish-buy { flex-wrap: wrap; } main .dish-buy .btn-red { flex: 1 0 100%; } }

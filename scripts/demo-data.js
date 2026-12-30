@@ -42,7 +42,7 @@ const sched = require('../services/scheduling');
   await step(await place(d0, w0[1].start, [item('curry-goat', 2)], { payment: 'pickup' }), 2);
   await step(await place(d0, w0[1].start, [item('jerk-pork', 1, 'Extra gravy please'), item('chicken-soup', 2)]), 1);
   await place(d0, w0[2].start, [item('jerk-chicken-roti', 3)]);
-  if (w0[0].delivery) for (const i of [2, 3]) { const o = await place(d0, w0[i].start, [item('jerk-chicken', 3, '', i % 2)], { method: 'delivery' }); await query('UPDATE orders SET driver_id=? WHERE id=?', [driver, o.id]); if (i === 2) await step(o, 1); }
+  if (w0[0].delivery) for (const i of [2, 3]) { const o = await place(d0, w0[i].start, [item('jerk-chicken', 3, '', i % 2)], { method: 'delivery' }); await query('UPDATE orders SET driver_id=? WHERE id=?', [driver, o.id]); if (i === 2) await step(o, 2); }
   for (const w of w1.slice(0, 4)) for (const s of [['jerk-chicken', 2], ['oxtail', 2, 'No gravy on the rice'], ['curry-goat', 1]]) await place(d1, w.start, [item(...s), item('jerk-pork', 1, '', false)]);
   await schedule.setStock(d1, P('oxtail').id, 10); await schedule.setSoldOut(d1, P('chicken-soup').id, 1);
   await schedule.saveOverride({ date: d2, is_closed: 1, opens: null, closes: null, pickup: null, delivery: null, note: 'Demo closed day' });

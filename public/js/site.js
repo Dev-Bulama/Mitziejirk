@@ -10,7 +10,7 @@
   const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
   function swap(doc) {
     const focus = document.activeElement;
-    const key = focus && (focus.id ? `#${CSS.escape(focus.id)}` : focus.name && focus.value ? `[name="${focus.name}"][value="${CSS.escape(focus.value)}"]` : null);
+    const key = focus && (focus.id ? `#${CSS.escape(focus.id)}` : focus.href ? `a[href="${CSS.escape(focus.getAttribute('href'))}"]` : focus.name && focus.value ? `[name="${focus.name}"][value="${CSS.escape(focus.value)}"]` : null);
     const strips = $$('[data-strip]').map((s) => s.scrollLeft);
     for (const old of $$('[data-live]')) {
       const fresh = doc.getElementById(old.id);

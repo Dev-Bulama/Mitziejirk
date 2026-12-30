@@ -15,6 +15,7 @@ module.exports = {
   production,
   port: env.PORT || 3000,
   siteUrl: (env.SITE_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  staging: env.STAGING === '1', // keeps a test copy out of Google
   trustProxy: env.TRUST_PROXY === undefined ? 1 : Number(env.TRUST_PROXY),
   sessionSecret: secret('SESSION_SECRET'),
   cronSecret: secret('CRON_SECRET'),

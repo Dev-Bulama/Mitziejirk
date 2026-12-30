@@ -16,10 +16,10 @@
       <ul class="flex lg:flex-col gap-1 overflow-x-auto"><% groups.forEach(g => { %><li class="flex-none"><a class="flex items-center min-h-[48px] px-3 lg:px-0 font-bold hover:text-red-deep whitespace-nowrap" href="#<%= g.slug %>"><%= g.name %></a></li><% }) %></ul>
     </nav>
     <div>
-      <% groups.forEach((g, i) => { %>
-      <section id="<%= g.slug %>" aria-labelledby="h-<%= g.slug %>" class="scroll-mt-[120px] <%= i ? 'mt-14' : 'mt-6 lg:mt-0' %>">
+      <% groups.forEach((g, gi) => { %>
+      <section id="<%= g.slug %>" aria-labelledby="h-<%= g.slug %>" class="scroll-mt-[120px] <%= gi ? 'mt-14' : 'mt-6 lg:mt-0' %>">
         <h2 id="h-<%= g.slug %>" class="mb-6"><%= g.name %></h2>
-        <ul class="grid gap-8 md:grid-cols-2 md:gap-x-10 md:gap-y-10"><% g.dishes.forEach(p => { %><%- include('../partials/dish-row', { p, back: here }) %><% }) %></ul>
+        <ul class="grid gap-8 md:grid-cols-2 md:gap-x-10 md:gap-y-10"><% g.dishes.forEach((p, i) => { %><%- include('../partials/dish-row', { p, back: here, first: gi === 0 && i < 2 }) %><% }) %></ul>
       </section>
       <% }) %>
       <p class="mt-14 p-5 bg-ash rounded"><strong>Food allergy?</strong> Ask us about allergens before you order: <a class="link font-bold" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a>.</p>

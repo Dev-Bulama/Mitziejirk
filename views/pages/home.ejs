@@ -11,7 +11,7 @@
   </div>
   <% if (featured) { %>
   <article class="relative -mx-4 md:mx-0 order-first lg:order-none" id="featured">
-    <div class="overflow-hidden md:rounded h-[210px] sm:h-[320px] lg:h-auto"><%- photo(featured, { sizes: '(min-width: 1024px) 520px, 100vw', cls: 'w-full h-full object-cover object-[50%_62%] lg:aspect-[4/5]', eager: true }) %></div>
+    <div class="overflow-hidden md:rounded h-[210px] sm:h-[320px] lg:h-auto"><%- photo(featured, { sizes: '(min-width: 1024px) 520px, 80vw', cls: 'w-full h-full object-cover object-[50%_62%] lg:aspect-[4/5]', eager: true }) %></div>
     <div class="absolute left-0 bottom-0 bg-white pr-5 pt-3 pl-4 md:pl-0 lg:pl-0 rounded-tr">
       <h2 class="text-[1.3rem] md:text-[1.9rem]"><a class="after:absolute after:inset-0" href="/menu/<%= featured.slug %>" data-sheet><%= featured.name %></a></h2>
       <p class="flex items-center gap-3"><span class="price text-xl"><%= money.format(featured.price_cents) %></span><%- include('../partials/left', { p: featured }) %></p>

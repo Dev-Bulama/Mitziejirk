@@ -2,7 +2,9 @@
 const mysql = require('mysql2/promise');
 const { db } = require('../config');
 
-const pool = mysql.createPool({ ...db, charset: 'utf8mb4', timezone: 'Z', dateStrings: ['DATE'], waitForConnections: true });
+// MySQL 8 logins need the server's public key. Asking for it is only safe when the database is on this same machine.
+const local = ['localhost', '127.0.0.1', '::1'].includes(db.host);
+const pool = mysql.createPool({ ...db, allowPublicKeyRetrieval: local, charset: 'utf8mb4', timezone: 'Z', dateStrings: ['DATE'], waitForConnections: true });
 // Every connection speaks UTC, so CURRENT_TIMESTAMP matches the UTC values the app writes.
 pool.pool.on('connection', (c) => c.query("SET time_zone = '+00:00'"));
 

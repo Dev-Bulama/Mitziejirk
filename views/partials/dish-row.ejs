@@ -1,7 +1,7 @@
 <%# Photo beside text. Expects: p, back %>
 <% const stt = day ? day.dishes[p.id].state : 'available'; const off = ['sold_out', 'not_cooked'].includes(stt); const sale = p.compare_at_cents > p.price_cents; %>
 <li class="relative grid grid-cols-[112px_1fr] sm:grid-cols-[150px_1fr] gap-4 <%= off ? 'gone' : '' %>">
-  <div class="overflow-hidden rounded"><%- photo(p, { sizes: '150px', cls: 'shot' }) %></div>
+  <div class="overflow-hidden rounded"><%- photo(p, { sizes: '(min-width: 560px) 150px, 112px', cls: 'shot', eager: locals.first }) %></div>
   <div class="flex flex-col items-start gap-1.5 py-1">
     <h3><a href="/menu/<%= p.slug %>" data-sheet class="after:absolute after:inset-0"><%= p.name %></a></h3>
     <p class="fine leading-snug"><%= p.description %></p>

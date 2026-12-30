@@ -5,7 +5,9 @@ const seed = require('../database/seeds/catalog.json');
 
 async function run() {
   for (const [i, [slug, name]] of seed.categories.entries()) await query('INSERT IGNORE INTO categories (slug,name,sort) VALUES (?,?,?)', [slug, name, i]);
-  for (const g of seed.groups) {
+  // Renamed areas and choices must not come back, so these are only added to an empty table.
+  const empty = async (table) => (await one(`SELECT COUNT(*) AS n FROM ${table}`)).n === 0;
+  if (await empty('option_groups')) for (const g of seed.groups) {
     const r = await query('INSERT IGNORE INTO option_groups (name,min_select,max_select) VALUES (?,?,?)', [g.name, g.min, g.max]);
     if (r.affectedRows) for (const [i, o] of g.options.entries()) await query('INSERT INTO options (group_id,name,sort) VALUES (?,?,?)', [r.insertId, o, i]);
   }
@@ -19,7 +21,7 @@ async function run() {
     if (p.group) await query('INSERT INTO product_option_groups (product_id,group_id) SELECT ?, id FROM option_groups WHERE name=?', [r.insertId, p.group]);
   }
   for (const h of seed.hours) await query('INSERT IGNORE INTO business_hours (weekday,is_open,opens,closes,pickup,delivery) VALUES (?,?,?,?,?,?)', h);
-  for (const z of seed.zones) await query('INSERT IGNORE INTO delivery_zones (name,prefixes,fee_cents,min_cents,is_placeholder) VALUES (?,?,?,?,1)', z);
+  if (await empty('delivery_zones')) for (const z of seed.zones) await query('INSERT IGNORE INTO delivery_zones (name,prefixes,fee_cents,min_cents,is_placeholder) VALUES (?,?,?,?,1)', z);
   console.log('Menu, hours and delivery zones are in place.');
 }
 module.exports = run;

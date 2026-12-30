@@ -11,7 +11,7 @@ module.exports = async function setup(name) {
   process.env.SMTP_HOST = '';
   process.env.NODE_ENV = 'test';
   const mysql = require('mysql2/promise');
-  const c = await mysql.createConnection({ host: process.env.DB_HOST || '127.0.0.1', port: process.env.DB_PORT || 3306, user: process.env.DB_USER || 'mitzies', password: process.env.DB_PASSWORD });
+  const c = await mysql.createConnection({ host: process.env.DB_HOST || '127.0.0.1', port: process.env.DB_PORT || 3306, user: process.env.DB_USER || 'mitzies', password: process.env.DB_PASSWORD, allowPublicKeyRetrieval: true });
   await c.query(`DROP DATABASE IF EXISTS \`${process.env.DB_NAME}\``);
   await c.query(`CREATE DATABASE \`${process.env.DB_NAME}\` CHARACTER SET utf8mb4`);
   await c.end();

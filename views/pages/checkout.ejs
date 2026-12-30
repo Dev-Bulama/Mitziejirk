@@ -2,7 +2,7 @@
 const head = (num, t, id) => `<h2 class="flex items-center gap-3 text-[1.55rem] md:text-[1.9rem] mb-4" id="${id}"><span class="flex items-center justify-center w-9 h-9 rounded-full bg-char text-white text-[1.05rem] flex-none" aria-hidden="true">${num}</span>${t}</h2>`; %>
 <div class="wrap py-8 md:py-14">
   <h1 class="text-[2.2rem] md:text-[3rem]">Checkout</h1>
-  <div id="error-box"><% if (n) { %><div class="notice notice-error mt-5" data-error-summary tabindex="-1" role="alert"><%- icon('alert') %><div><p class="font-bold">Please fix <%= n === 1 ? 'one thing' : `${n} things` %>.</p><ul><% Object.entries(e).forEach(([k, m]) => { %><li><a class="link" href="#<%= target[k] || k %>"><%= m %></a></li><% }) %></ul></div></div><% } %></div>
+  <div id="error-box"><% if (n) { %><div class="notice notice-error mt-5" data-error-summary tabindex="-1" role="alert"><%- icon('alert') %><div><p class="font-bold">Please fix <%= n === 1 ? 'one thing' : `${n} things` %>.</p><ul><% const order = ['date', 'window', 'method', 'postal', 'line1', 'name', 'phone', 'email']; const at = (k) => { const i = order.indexOf(k); return i < 0 ? 99 : i; }; Object.entries(e).sort((x, y) => at(x[0]) - at(y[0])).forEach(([k, m]) => { %><li><a class="link" href="#<%= target[k] || k %>"><%= m %></a></li><% }) %></ul></div></div><% } %></div>
   <a class="lg:hidden link font-bold inline-flex items-center min-h-touch mt-2" href="#summary">See order summary</a>
   <div class="grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-16 mt-6 items-start">
     <div class="grid grid-cols-[minmax(0,1fr)] gap-12 min-w-0">

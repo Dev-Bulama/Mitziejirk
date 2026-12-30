@@ -14,6 +14,7 @@ app.set('view engine', 'ejs');
 app.disable('x-powered-by');
 
 app.use(security.headers);
+if (config.staging) app.use((req, res, next) => { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.use(compression());
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: config.production ? '30d' : 0, index: false }));
 app.use('/uploads', express.static(config.uploadDir, { maxAge: '30d', index: false, setHeaders: (res) => res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox") }));

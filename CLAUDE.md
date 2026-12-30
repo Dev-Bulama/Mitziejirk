@@ -5,7 +5,8 @@ The full brief is `docs/BRIEF.md`. It is the source of truth; read it before wor
 
 ## Current phase
 
-**Phase 0 approved.** The user then approved running all remaining phases without stopping at each gate. Never replace the live site without separate approval.
+All phases are built. **Not deployed.** Never replace the live site without separate approval.
+Not yet tested: real Stripe (test keys needed), real SMTP, a real Hostinger or cPanel account, screen readers.
 Findings, sitemap and conflicts: `docs/PHASE-0.md`. Open business facts: `OWNER-QUESTIONS.md`.
 
 ## How to work
@@ -17,15 +18,22 @@ Findings, sitemap and conflicts: `docs/PHASE-0.md`. Open business facts: `OWNER-
 - Old site: fetch one URL at a time, 10 seconds apart, saving locally. If refused, stop and ask the user for the uploads folder.
 - callchefathome.com is a quality bar only. Copy nothing from it.
 
-## Architecture (planned)
+## Architecture
 
-Node 20+, Express, EJS, compiled Tailwind, vanilla JS, CommonJS. MySQL 8 / MariaDB 10.6+ from phase 4.
+Node 20.9+, Express 4, EJS, compiled Tailwind 3, vanilla JS, CommonJS, MySQL 8 / MariaDB 10.6+. Tests pass on MySQL 8.0 and MariaDB 10.11.
 
-`routes -> controllers -> services -> repositories`. Repositories read JSON in phases 1-3 and MySQL from phase 4, with the same async interface, so views and routes do not change.
+`routes -> controllers -> services -> repositories`. SQL lives in `repositories/` (plus a few single statements in services). Because all phases were approved in one run, there was no JSON phase: repositories went straight to MySQL.
 
-- `app.js`: startup file at the root, listens on `process.env.PORT`.
-- `services/scheduling.js`: pure date, window and lead-time rules. No I/O; `now` is passed in, so it can be tested.
-- Stock holds and row locks sit in the repository layer (phase 4).
+- `app.js`: startup file, listens on `process.env.PORT`.
+- `services/scheduling.js`: pure date, window and lead-time rules. `now` is passed in.
+- `services/availability.js`: joins those rules to live stock.
+- `services/orders.js`: the only place that decides stock. It locks the window, then each dish by id, in one transaction.
+- Stock is never a counter. Portions left = limit - committed orders - holds that have not expired.
+- `config/defaults.js`: every owner setting. Add one there and it appears in admin Settings.
+- `services/notify.js`: each message has a dedupe key, so jobs and webhooks can repeat safely.
+- `public/js/site.js`: every form is a normal POST. The script swaps elements marked `data-live` instead of reloading.
+- `views/admin`, `middleware/admin.js`: roles are owner, kitchen, driver. Routes set access in `routes/admin.js`.
+- Mix-Up Box counts its own portions. It does not reduce the meats inside it.
 
 ## Rules
 
@@ -49,4 +57,14 @@ On char, use white or gold for small text; neither red nor smoke passes there.
 
 ## Commands
 
-None yet. Added in phase 1.
+| Command | What it does |
+|---|---|
+| `npm run setup` | Create tables, add the starting menu. Safe to repeat |
+| `npm run admin -- "Name" email` | Create an owner, or reset their password |
+| `npm run dev` | Start on port 3000 |
+| `npm run css` | Rebuild CSS after changing views. Commit the result |
+| `npm test` | All tests. Each file makes its own `mitzies_test_*` database |
+| `npm run demo` | **Deletes all orders** and adds made-up ones. Refuses in production |
+| `npm run screenshots` | Needs demo data, a running app and Playwright |
+
+Local `.env`: `DB_PASSWORD`, and `FAKE_PAYMENTS=1` for card payments without Stripe. Without SMTP, emails are saved to `storage/outbox`.

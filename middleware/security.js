@@ -12,7 +12,8 @@ const headers = helmet({
     frameSrc: ['https://js.stripe.com', 'https://hooks.stripe.com'], frameAncestors: ["'none'"], formAction: ["'self'", 'https://checkout.stripe.com'], baseUri: ["'self'"], objectSrc: ["'none'"],
     upgradeInsecureRequests: config.production ? [] : null
   } },
-  strictTransportSecurity: config.production, crossOriginEmbedderPolicy: false,
+  strictTransportSecurity: config.production && { maxAge: 31536000, includeSubDomains: false }, // the owner may have other subdomains
+  crossOriginEmbedderPolicy: false,
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
 });
 

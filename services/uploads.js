@@ -21,9 +21,9 @@ async function savePhoto(buffer) {
   try { sharp = require('sharp'); } catch { sharp = null; } // some hosts cannot load it
   if (!sharp) { fs.writeFileSync(path.join(uploadDir, `${name}.${ext}`), buffer); return `u/${name}.${ext}`; }
   try {
-    for (const w of [400, 800, 1200]) {
+    for (const w of [280, 400, 600, 800, 1200]) {
       const pipe = () => sharp(buffer, { limitInputPixels: 60e6 }).rotate().resize({ width: w, height: Math.round(w * 1.25), fit: 'cover', withoutEnlargement: true });
-      await pipe().webp({ quality: 74 }).toFile(path.join(uploadDir, `${name}-${w}.webp`));
+      await pipe().webp({ quality: 68 }).toFile(path.join(uploadDir, `${name}-${w}.webp`));
       await pipe().jpeg({ quality: 76 }).toFile(path.join(uploadDir, `${name}-${w}.jpg`));
     }
   } catch { throw Object.assign(new Error('That photo could not be read. Please try another.'), { friendly: true }); }

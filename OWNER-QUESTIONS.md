@@ -26,7 +26,7 @@ Nothing here is treated as fact until she answers. "Until then" is what the site
 
 | # | Question | Until then |
 |---|---|---|
-| 11 | Closed on Sunday? Which public holidays does she close? | Sunday closed; no holidays assumed |
+| 11 | Closed on Sunday? Which public holidays does she close? | Sunday closed. **Holidays such as 1 January show as open** until she closes them in Calendar |
 | 12 | How many orders can she hand out per hour? | 8 per window, editable |
 | 13 | Who delivers, how far, at what fee and minimum? Weekdays only? | Placeholder zones, clearly marked |
 | 14 | Can a customer who orders close to the 24-hour limit cancel? | See conflict C2 |
@@ -39,7 +39,7 @@ Nothing here is treated as fact until she answers. "Until then" is what the site
 | 16 | Which payment methods? Does she have a Stripe account? | Cards and e-Transfer built; pay at pickup off |
 | 17 | e-Transfer email, and is auto-deposit on? | Marked setting, no address shown |
 | 18 | How long may an e-Transfer order wait unpaid? | See conflict C3 |
-| 19 | Does she want tips? | Built, off or on by setting |
+| 19 | Does she want tips? | Built and **on**, starting at "None" |
 
 ## Story and photos
 
@@ -54,3 +54,9 @@ Nothing here is treated as fact until she answers. "Until then" is what the site
 | # | Question | Until then |
 |---|---|---|
 | 23 | Which hosting plan and control panel? Not every plan may run Node.js. | Support hPanel and cPanel |
+
+## Legal pages
+
+| # | Question | Until then |
+|---|---|---|
+| 24 | Are the privacy, terms, refund, allergen, accessibility and cookie pages right for her? They are our drafts, not legal advice. | Each page says "Draft" until Settings > Legal pages have been reviewed |

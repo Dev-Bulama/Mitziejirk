@@ -19,14 +19,14 @@ function asset(file) {
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Responsive dish photo. Seed photos have three sizes; admin uploads carry their own list of widths. */
+/** Responsive dish photo. Seed photos have five sizes; admin uploads carry their own list of widths. */
 function photo(p, { sizes = '100vw', cls = '', eager = false } = {}) {
   if (!p.image_key) return `<div class="${cls} photo-empty" role="img" aria-label="No photo of ${esc(p.name)} yet"></div>`;
   const uploaded = p.image_key.startsWith('u/');
   const base = uploaded ? `/uploads/${p.image_key.slice(2)}` : `/img/dishes/${p.image_key}`;
   const load = eager ? 'fetchpriority="high"' : 'loading="lazy"';
   if (/\.\w+$/.test(base)) return `<img src="${esc(base)}" alt="${esc(p.image_alt)}" class="${cls}" width="800" height="1000" ${load}>`;
-  const set = (ext) => [400, 800, 1200].map((w) => `${esc(base)}-${w}.${ext} ${w}w`).join(', ');
+  const set = (ext) => [280, 400, 600, 800, 1200].map((w) => `${esc(base)}-${w}.${ext} ${w}w`).join(', ');
   return `<picture><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img src="${esc(base)}-800.jpg" srcset="${set('jpg')}" sizes="${sizes}" alt="${esc(p.image_alt)}" class="${cls}" width="800" height="1000" ${load} decoding="async"></picture>`;
 }
 

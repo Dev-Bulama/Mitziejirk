@@ -38,7 +38,7 @@ async function email(key, to, subject, template, data) {
 
 const when = (o) => `${sched.name.short(o.slot_date)}, ${sched.windowLabel(o.slot_start, o.slot_end)}`;
 const CUSTOMER = {
-  received: (o) => [`Order ${o.number} received`, 'We have your order. Now send your e-Transfer.'],
+  received: (o) => [`Order ${o.number} received`, 'We have your order. Please send your payment.'],
   confirmed: (o) => [`Order ${o.number} is confirmed for ${when(o)}`, 'Your order is confirmed.'],
   reminder: (o) => [`Tomorrow: your order ${o.number}`, `See you tomorrow, ${sched.windowLabel(o.slot_start, o.slot_end)}.`],
   ready: (o) => [`Order ${o.number} is ready for pickup`, 'Your food is ready.'],
