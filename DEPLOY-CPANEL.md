@@ -2,7 +2,7 @@
 
 Put it on a **staging subdomain first**. The live WordPress site stays untouched until the owner approves.
 
-Not yet tried on a real cPanel account. The test suite was run on MySQL 8, which many cPanel hosts use.
+Not yet tried on a real cPanel account. The steps were rehearsed from the ZIP on a test machine set up in a similar way. The test suite was run on MySQL 8, which many cPanel hosts use.
 
 ## Before you start
 
@@ -16,11 +16,33 @@ cPanel > MySQL Databases: create a database and a user, and add the user with **
 
 ## 2. Files
 
-1. cPanel > Domains: create `staging.mitziesjerkkitchen.ca`.
-2. Upload the project to a folder **outside** `public_html`, such as `/home/ACCT/mitzies`. Use Git Version Control, or a ZIP. Leave out `node_modules`, `.env`, `storage`, `screenshots` and `assets-source`.
-3. Create `/home/ACCT/mitzies-uploads` for photos.
+1. cPanel > Domains: create `staging.mitziesjerkkitchen.ca`. Set its document root **outside** `public_html`, such as `staging.mitziesjerkkitchen.ca`. Inside `public_html`, WordPress's own rules can take over its pages.
+2. File Manager: in your home folder (`/home/ACCT`), make two folders, `mitzies` and `mitzies-uploads`.
+3. Upload `mitzies-site.zip` into `mitzies` and extract it there. `app.js` must sit directly inside `mitzies`. Then delete the ZIP.
 
-## 3. The app
+`npm run package` makes the ZIP again, in `storage/`, from the last commit.
+
+## 3. Settings file
+
+1. File Manager > Settings > **Show Hidden Files**.
+2. In `mitzies`, copy `.env.example` to `.env`, then edit `.env`:
+
+| Name | Staging value |
+|---|---|
+| `SITE_URL` | `https://staging.mitziesjerkkitchen.ca` |
+| `STAGING` | `1` |
+| `DB_NAME` `DB_USER` `DB_PASSWORD` | from step 1, with the prefix. Put the password in single quotes |
+| `DB_HOST` | leave `127.0.0.1`. If it does not connect, use `localhost` |
+| `SESSION_SECRET` `CRON_SECRET` | two different long random strings, 40 letters and numbers or more |
+| `UPLOAD_DIR` | `/home/ACCT/mitzies-uploads` |
+| `SMTP_HOST` `SMTP_USER` `SMTP_PASSWORD` | cPanel > Email Accounts > Connect Devices |
+| `STRIPE_...` | leave empty until there is a Stripe account |
+
+3. Right-click `.env` > Change Permissions > `600`, so only you can read it.
+
+Leave the other lines as they are.
+
+## 4. The app, tables and first sign-in
 
 cPanel > Setup Node.js App > Create application:
 
@@ -32,18 +54,11 @@ cPanel > Setup Node.js App > Create application:
 | Application URL | `staging.mitziesjerkkitchen.ca` |
 | Application startup file | `app.js` |
 
-Add the environment variables on the same page. They are the ones in [DEPLOY-HPANEL.md, step 3](DEPLOY-HPANEL.md#3-environment-variables), with:
-
-- `UPLOAD_DIR` = `/home/ACCT/mitzies-uploads`
-- `DB_HOST` = `127.0.0.1`. If that does not connect, use `localhost`
-
-Do not set `PORT`. Save, then press **Run NPM Install**.
+Do not add variables here: `.env` has them, and a value typed here would win over it. Press Create, then **Run NPM Install**.
 
 If the photo tool (`sharp`) will not install, the site still runs. New photos are then used at their original size, so ask for photos under 1 MB.
 
-## 4. Tables, menu and first sign-in
-
-At the top of the app's page, cPanel shows a command starting `source /home/ACCT/nodevenv/...`. Paste it into cPanel > Terminal. It opens the right Node version in the right folder. Then:
+At the top of the page, cPanel shows a command starting `source /home/ACCT/nodevenv/...`. Paste it into cPanel > Terminal. Then run these, with the owner's real name and email:
 
 ```bash
 npm run setup
@@ -53,13 +68,9 @@ npm run setup
 npm run admin -- "Mitzie" owner@example.com
 ```
 
-If these say the database password is missing, copy `.env.example` to `.env` in the app folder, fill it in, run them again, then set the file so only you can read it:
+The second asks for a password of 12 characters or more. There is no default password. If there is no Terminal, ask the host to turn on Terminal or SSH.
 
-```bash
-chmod 600 .env
-```
-
-Press **Restart**.
+Go back to the app's page and press **Restart**. Open `https://staging.mitziesjerkkitchen.ca/healthz`. It should say `ok`. Then sign in at `/admin` and save the e-Transfer email in Settings, or nobody can pay.
 
 ## 5. Stripe webhook
 
@@ -86,7 +97,7 @@ Use the checklist and the go-live steps in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#8
 ## Updating
 
 1. Back up the database.
-2. Upload the new files, or pull with Git.
+2. Upload the new ZIP and extract it over the old files. `.env` and the photos are not in the ZIP, so they stay.
 3. Run NPM Install.
 4. In Terminal, run `npm run setup`.
 5. Press **Restart**.
