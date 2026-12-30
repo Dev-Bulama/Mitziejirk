@@ -57,8 +57,8 @@ const pool = async (jobs, n = 4) => { const q = [...jobs]; await Promise.all(Arr
     const c = await context(w); const p = await c.newPage();
     await p.goto(`${base}/admin/login`); await shoot(p, 'phase-3-admin', 'sign-in', w);
     await p.fill('#email', 'owner@example.com'); await p.fill('#password', 'demo password only'); await p.click('button:has-text("Sign in")'); await p.waitForURL('**/admin');
-    const order = await p.getAttribute('article a', 'href');
-    await pages('phase-3-admin', { ...admin, order }, w, c); await c.close();
+    const order = await p.getAttribute('article a', 'href'); await p.goto(`${base}/admin/delivery`); const delivery = await p.locator('ol a[href^="/admin/orders/"]').first().getAttribute('href', { timeout: 2000 }).catch(() => null);
+    await pages('phase-3-admin', { ...admin, order, ...(delivery ? { 'order-courier': delivery } : {}) }, w, c); await c.close();
   }
   const want = (n) => !only || only === n;
   await Promise.all(WIDTHS.map(async (w) => {

@@ -27,7 +27,8 @@ Leave Today open on a tablet and turn on the new-order sound. You must turn it o
 | Move or cancel an order | Orders > tap it |
 | Answer a catering request | Catering > tap it > send a price |
 | See what to buy | Shopping list |
-| Give a driver a delivery | Delivery |
+| Give a driver a delivery | Delivery > choose the driver > Save |
+| Use Uber Direct or DoorDash | Book it with them, then Delivery > choose them > add the tracking link and cost **before** you press *On the way* |
 | Get numbers for your accountant | Reports > Download |
 
 ## Good to know

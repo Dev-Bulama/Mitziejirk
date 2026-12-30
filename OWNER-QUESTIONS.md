@@ -41,6 +41,12 @@ Nothing here is treated as fact until she answers. "Until then" is what the site
 | 18 | How long may an e-Transfer order wait unpaid? | See conflict C3 |
 | 19 | Does she want tips? | Built and **on**, starting at "None" |
 
+## Delivery
+
+| # | Question | Until then |
+|---|---|---|
+| 25 | Own drivers, Uber Direct or DoorDash Drive? What do they quote from 20 Lockport Ave, and do they cover our areas? | Booked by hand; all are in the list. Delivery fees are still guesses, so check that they cover the courier |
+
 ## Story and photos
 
 | # | Question | Until then |

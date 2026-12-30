@@ -7,6 +7,7 @@ const catalog = require('../repositories/catalog');
 const customersRepo = require('../repositories/customers');
 const settingsRepo = require('../repositories/settings');
 const defaults = require('../config/defaults');
+const COURIERS = require('../config/couriers');
 const orders = require('../services/orders');
 const payments = require('../services/payments');
 const catering = require('../services/catering');
@@ -78,7 +79,7 @@ async function orderPage(req, res, next) {
   if (!driverMay(req)) return next('router');
   const from = today();
   const [history, refunds, drivers, a] = await Promise.all([orderRepo.history(o.id), orderRepo.refunds(o.id), repo.drivers(), availability.build({ now: new Date(), from, to: sched.addDays(from, res.locals.s.horizon_days), exclude: o.id })]);
-  return page(res, 'order', `Order ${o.number}`, { o, history, refunds, drivers, a, moveTo: dateOr(req.query.move, ''), LABEL: orders.LABEL, next: orders.nextStatus(o) });
+  return page(res, 'order', `Order ${o.number}`, { o, COURIERS, history, refunds, drivers, a, moveTo: dateOr(req.query.move, ''), LABEL: orders.LABEL, next: orders.nextStatus(o) });
 }
 async function orderAdvance(req, res, next) {
   if (!driverMay(req)) return next('router');
@@ -119,12 +120,27 @@ async function orderMove(req, res) {
   if (ok) await repo.audit(req.user.id, 'moved order', `${req.order.number} to ${req.body.date} ${req.body.start}`);
   res.redirect(303, `/admin/orders/${req.order.id}`);
 }
+/** A customer will tap this, so only a real https address is kept. */
+function webLink(v) { try { const u = new URL(v); return u.protocol === 'https:' && u.hostname.includes('.') && u.href.length <= 500 ? u.href : ''; } catch { return ''; } }
+/** One choice: nobody, one of our drivers (a number), or a delivery partner (a key from config/couriers.js). */
 async function orderDriver(req, res) {
-  const id = Number(req.body.driver) || null;
-  if (id && !(await repo.drivers()).some((d) => d.id === id)) return back(req, res, '/admin/delivery');
-  await orderRepo.update(req.order.id, { driver_id: id });
-  say(req, 'Driver saved.');
-  return back(req, res, `/admin/orders/${req.order.id}`);
+  const o = req.order; const who = String(req.body.driver || '');
+  await attempt(req, async () => {
+    need(o.fulfilment === 'delivery' && !['cancelled', 'expired'].includes(o.status), 'This order does not need a delivery.');
+    const set = { driver_id: null, courier: '', courier_url: '', courier_cents: null }; let name = 'nobody';
+    if (Object.hasOwn(COURIERS, who)) {
+      const link = String(req.body.track || '').trim(); const cost = String(req.body.cost || '').trim();
+      Object.assign(set, { courier: who, courier_url: link && webLink(link), courier_cents: cost ? money.parse(cost) : null }); name = COURIERS[who];
+      need(!link || set.courier_url, 'Copy the whole tracking link. It starts with https://');
+      need(!cost || set.courier_cents !== null, 'Enter the courier cost like 9.50.');
+    } else if (who) {
+      const d = (await repo.drivers()).find((x) => x.id === Number(who)); need(d, 'Choose someone from the list.');
+      set.driver_id = d.id; name = d.name;
+    }
+    await orderRepo.update(o.id, set);
+    await repo.audit(req.user.id, 'set delivery', `${o.number} to ${name}`);
+  }, 'Delivery saved.');
+  return back(req, res, `/admin/orders/${o.id}`);
 }
 /* phone orders */
 async function phoneForm(req, res, extra = {}) {
@@ -336,7 +352,7 @@ async function cateringUpdate(req, res) {
 async function deliveryPage(req, res) {
   const date = dateOr(req.query.date, today()); const driver = req.user.role === 'driver';
   const rows = await orderRepo.list(`slot_date=? AND fulfilment='delivery' AND status IN ('confirmed','cooking','ready','out_for_delivery','completed') ${driver ? 'AND driver_id=?' : ''}`, driver ? [date, req.user.id] : [date], 'ORDER BY slot_start_utc, address_postal, id');
-  page(res, 'delivery', 'Delivery', { date, rows, driver, drivers: driver ? [] : await repo.drivers(), zones: driver ? [] : await schedule.zones() });
+  page(res, 'delivery', 'Delivery', { date, rows, driver, COURIERS, drivers: driver ? [] : await repo.drivers(), zones: driver ? [] : await schedule.zones() });
 }
 async function zoneSave(req, res) {
   await attempt(req, async () => {
@@ -371,7 +387,7 @@ async function reportCsv(req, res) {
   const [from, to] = range(req);
   const rows = await orderRepo.list("slot_date BETWEEN ? AND ? AND status IN ('confirmed','cooking','ready','out_for_delivery','completed','cancelled')", [from, to]);
   const d = (c) => (c / 100).toFixed(2);
-  const lines = [['Date', 'Window', 'Order', 'Status', 'Method', 'Payment', 'Payment status', 'Items', 'Food', 'Discount', 'Delivery', 'HST', 'Tip', 'Total', 'Refunded'], ...rows.map((o) => [o.slot_date, `${o.slot_start}-${o.slot_end}`, o.number, orders.LABEL[o.status], o.fulfilment, o.payment_method, o.payment_status, o.items.map((i) => `${i.qty} x ${i.name}${i.size_name ? ` ${i.size_name}` : ''}`).join('; '), d(o.subtotal_cents), d(o.discount_cents), d(o.delivery_cents), d(o.tax_cents), d(o.tip_cents), d(o.total_cents), d(o.refunded_cents)])];
+  const lines = [['Date', 'Window', 'Order', 'Status', 'Method', 'Payment', 'Payment status', 'Items', 'Food', 'Discount', 'Delivery', 'HST', 'Tip', 'Total', 'Refunded', 'Delivered by', 'Courier cost'], ...rows.map((o) => [o.slot_date, `${o.slot_start}-${o.slot_end}`, o.number, orders.LABEL[o.status], o.fulfilment, o.payment_method, o.payment_status, o.items.map((i) => `${i.qty} x ${i.name}${i.size_name ? ` ${i.size_name}` : ''}`).join('; '), d(o.subtotal_cents), d(o.discount_cents), d(o.delivery_cents), d(o.tax_cents), d(o.tip_cents), d(o.total_cents), d(o.refunded_cents), COURIERS[o.courier] || '', o.courier_cents === null ? '' : d(o.courier_cents)])];
   res.type('text/csv').attachment(`mitzies-orders-${from}-to-${to}.csv`).send(`\ufeff${lines.map((l) => l.map(cell).join(',')).join('\r\n')}\r\n`);
 }
 

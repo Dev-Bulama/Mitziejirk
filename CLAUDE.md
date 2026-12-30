@@ -34,6 +34,7 @@ Node 20.9+, Express 4, EJS, compiled Tailwind 3, vanilla JS, CommonJS, MySQL 8 /
 - `services/notify.js`: each message has a dedupe key, so jobs and webhooks can repeat safely.
 - `public/js/site.js`: every form is a normal POST. The script swaps elements marked `data-live` instead of reloading.
 - `views/admin`, `middleware/admin.js`: roles are owner, kitchen, driver. Routes set access in `routes/admin.js`.
+- `config/couriers.js`: delivery partners, booked by hand. An order has a driver or a courier, never both. There is no partner API connection.
 - Mix-Up Box counts its own portions. It does not reduce the meats inside it.
 
 ## Rules

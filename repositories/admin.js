@@ -18,7 +18,7 @@ const latest = async (since) => one("SELECT COALESCE(MAX(id),0) AS latest, COALE
 
 const SOLD = "o.status IN ('confirmed','cooking','ready','out_for_delivery','completed')";
 const report = async (from, to) => ({
-  days: await query(`SELECT slot_date AS date, COUNT(*) AS orders, SUM(fulfilment='pickup') AS pickup, SUM(fulfilment='delivery') AS delivery, SUM(subtotal_cents) AS food, SUM(discount_cents) AS discount, SUM(delivery_cents) AS fees, SUM(tax_cents) AS tax, SUM(tip_cents) AS tips, SUM(total_cents) AS total, SUM(refunded_cents) AS refunded FROM orders o WHERE ${SOLD} AND slot_date BETWEEN ? AND ? GROUP BY slot_date ORDER BY slot_date`, [from, to]),
+  days: await query(`SELECT slot_date AS date, COUNT(*) AS orders, SUM(fulfilment='pickup') AS pickup, SUM(fulfilment='delivery') AS delivery, SUM(subtotal_cents) AS food, SUM(discount_cents) AS discount, SUM(delivery_cents) AS fees, SUM(tax_cents) AS tax, SUM(tip_cents) AS tips, SUM(total_cents) AS total, SUM(refunded_cents) AS refunded, SUM(courier_cents) AS courier, SUM(courier<>'' AND courier_cents IS NULL) AS uncosted FROM orders o WHERE ${SOLD} AND slot_date BETWEEN ? AND ? GROUP BY slot_date ORDER BY slot_date`, [from, to]),
   dishes: await query(`SELECT i.name, SUM(i.qty) AS qty, SUM(i.unit_cents*i.qty) AS cents FROM order_items i JOIN orders o ON o.id=i.order_id WHERE ${SOLD} AND o.slot_date BETWEEN ? AND ? GROUP BY i.name ORDER BY qty DESC`, [from, to])
 });
 

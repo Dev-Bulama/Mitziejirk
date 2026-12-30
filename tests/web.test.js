@@ -183,3 +183,26 @@ test('the owner is warned when customers have no way to pay', async () => {
     assert.match((await owner.get('/admin')).text, /cannot pay for every order/);
   } finally { for (const k of ['pay_card', 'pay_etransfer', 'pay_pickup']) await settings.set(k, old[k]); }
 });
+
+test('a delivery partner can take an order, and the customer gets the tracking link', async () => {
+  await db.query('UPDATE users SET is_active=1'); // an earlier test switches the kitchen off
+  const owner = await login('owner@example.com'); const driver = await login('driver@example.com'); const kitchen = await login('kitchen@example.com');
+  const d = await db.one("SELECT id FROM users WHERE role='driver' LIMIT 1");
+  const zone = (await S.schedule.zones()).find((z) => z.is_active);
+  const o = await place({ method: 'delivery', items: [{ productId: dish('oxtail').id, sizeId: dish('oxtail').sizes[0].id, spice: '', options: [], qty: 3, notes: '' }], address: { line1: '1 Test St', postal: `${zone.prefixes.split(' ')[0]} 2R7`, dropOff: 'lobby' } });
+  const path = `/admin/orders/${o.id}/driver`; const now = () => S.repo.byId(o.id);
+  await owner.post(path, { driver: d.id }); assert.equal((await now()).driver_id, d.id);
+  assert.match((await driver.get(`/admin/orders/${o.id}`)).text, /Meet in the lobby/);
+  await owner.post(path, { driver: 'uber', track: 'https://example.com/t/1?a=1&b=2', cost: '9.50' });
+  let x = await now(); assert.deepEqual([x.driver_id, x.courier, x.courier_url, x.courier_cents], [null, 'uber', 'https://example.com/t/1?a=1&b=2', 950]);
+  assert.equal((await driver.get(`/admin/orders/${o.id}`)).status, 404, 'the driver no longer sees it');
+  for (const track of ['javascript:alert(1)', 'http://example.com/x', 'data:text/html,x', 'nonsense']) await owner.post(path, { driver: 'doordash', track, cost: '1' });
+  await owner.post(path, { driver: 'uber', cost: 'lots' }); await owner.post(path, { driver: 'constructor' }); await kitchen.post(path, { driver: 'other' }); await driver.post(path, { driver: 'other' });
+  x = await now(); assert.deepEqual([x.courier, x.courier_cents], ['uber', 950], 'bad input or the wrong role changes nothing');
+  assert.match((await client().get(`/order/${o.token}`)).text, /href="https:\/\/example\.com\/t\/1\?a=1&amp;b=2"[^>]*>Track your delivery/);
+  const report = `from=${o.slot_date}&to=${o.slot_date}`;
+  assert.match((await owner.get(`/admin/reports?${report}`)).text, /\$9\.50/); assert.match((await owner.get(`/admin/reports.csv?${report}`)).text, /Uber Direct,9\.50/);
+  await owner.post(path, { driver: 'other' }); assert.match((await owner.get(`/admin/reports?${report}`)).text, /1 courier delivery has no cost yet/);
+  await owner.post(path, { driver: '' }); x = await now(); assert.deepEqual([x.courier, x.courier_url, x.courier_cents], ['', '', null]);
+  const pickup = await place(); await owner.post(`/admin/orders/${pickup.id}/driver`, { driver: 'uber' }); assert.equal((await S.repo.byId(pickup.id)).courier, '');
+});

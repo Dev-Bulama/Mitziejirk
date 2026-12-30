@@ -10,6 +10,9 @@
     const b = e.target.closest('[data-nav]');
     if (b) { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); $('#nav').classList.toggle('show', open); }
   });
+  /* Tracking link and cost only matter for delivery partners, whose values are words. Drivers are numbers. */
+  const partner = (f) => { f.querySelector('[data-partner]').hidden = !/^[a-z]/.test(f.elements.driver.value); };
+  document.querySelectorAll('[data-who]').forEach((f) => { partner(f); f.elements.driver.addEventListener('change', () => partner(f)); });
   document.addEventListener('change', (e) => { if (e.target.matches('[data-go]') && e.target.value) e.target.form.requestSubmit(); });
   document.addEventListener('submit', (e) => {
     if (!e.target.matches('[data-once]')) return;
