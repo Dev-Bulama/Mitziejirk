@@ -42,7 +42,7 @@ async function load(req, res, next) {
     req.shop = { a, zones, raw, view: () => cartService.view(raw, a, zones, discount) };
     const cart = req.shop.view();
     const menu = a.products.filter((p) => p.is_visible && p.price_cents !== null);
-    Object.assign(res.locals, { s: a.settings, a, zones, cart, day: cart.day, menu, payMethods: payments.methods(a.settings, cart.method), customer: req.session.customer || null, path: req.path, here: req.originalUrl });
+    Object.assign(res.locals, { s: a.settings, a, zones, cart, day: cart.day, menu, extras: cartService.extras(cart, menu, cart.day), oneTap: cartService.oneTap, payMethods: payments.methods(a.settings, cart.method), customer: req.session.customer || null, path: req.path, here: req.originalUrl });
     if (req.method === 'GET') {
       res.locals.flash = [...(req.session.flash || []), ...notes.map((message) => ({ type: 'info', message }))];
       if (req.session.flash) delete req.session.flash;

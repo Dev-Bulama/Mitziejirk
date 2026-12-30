@@ -13,6 +13,8 @@ const postal = require('./postal');
 const payments = require('./payments');
 const notify = require('./notify');
 const money = require('./money');
+const couriers = require('./couriers');
+const { portionsUsed, fromOrder } = require('./stock');
 
 class OrderError extends Error {
   constructor(code, message, field) { super(message); this.code = code; this.field = field || code; }
@@ -24,8 +26,7 @@ const orderNumber = () => `MJ-${Array.from(crypto.randomBytes(5), (b) => ALPHABE
 
 /** Compare what is wanted against live stock. Call only after lockSlot. */
 function checkStock(day, lines) {
-  const wanted = new Map();
-  for (const l of lines) wanted.set(l.productId, { name: l.name, n: (wanted.get(l.productId)?.n || 0) + l.portions });
+  const wanted = portionsUsed(lines);
   const dayName = sched.name.weekday(day.date);
   for (const [id, { name, n }] of wanted) {
     const s = day.dishes[id];
@@ -45,7 +46,8 @@ async function place(input, now = new Date()) {
     if (!sched.isDate(input.date)) fail('date', 'Please choose a day.');
     if (!sched.isTime(input.start)) fail('window', 'Please choose a time window.');
     if (!input.items.length) fail('items', 'Your order is empty. Add a dish first.');
-    await schedule.lockSlot(conn, input.date, input.start, input.items.map((i) => Number(i.productId)));
+    const ids = input.items.map((i) => Number(i.productId));
+    await schedule.lockSlot(conn, input.date, input.start, [...ids, ...await schedule.packParts(ids, conn)]);
 
     const a = await availability.build({ now, from: input.date, to: input.date, conn });
     const s = a.settings;
@@ -59,7 +61,7 @@ async function place(input, now = new Date()) {
     const lines = input.items.map((raw) => {
       const { line, error } = cart.buildLine(a.products.find((p) => p.id === Number(raw.productId)), raw);
       if (error) fail('items', error);
-      return { ...line, name: line.product.name };
+      return line;
     });
     checkStock(day, lines);
     const subtotal = lines.reduce((sum, l) => sum + l.unitCents * l.qty, 0);
@@ -90,7 +92,7 @@ async function place(input, now = new Date()) {
     if (customer && input.saveAddress && zone) await query('INSERT INTO addresses (customer_id,line1,unit,buzzer,city,postal_code,driver_notes) VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE buzzer=VALUES(buzzer), driver_notes=VALUES(driver_notes)', [customer.id, address.line1, address.unit || '', address.buzzer || '', address.city || s.city, postal.normalise(address.postal), address.notes || ''], conn);
 
     const waits = input.payment !== 'pickup';
-    const expires = waits ? new Date(now.getTime() + (input.payment === 'etransfer' ? s.etransfer_hold_minutes : s.hold_minutes) * 60000) : null;
+    const expires = waits ? new Date(now.getTime() + (input.holdMinutes || (input.payment === 'etransfer' ? s.etransfer_hold_minutes : s.hold_minutes)) * 60000) : null;
     const w = day.windows.find((x) => x.start === input.start);
     const orderId = await repo.insert('orders', {
       number: orderNumber(), token: crypto.randomBytes(20).toString('hex'), customer_id: customer ? customer.id : null,
@@ -100,12 +102,13 @@ async function place(input, now = new Date()) {
       address_line1: zone ? address.line1 : '', address_unit: zone ? address.unit || '' : '', address_buzzer: zone ? address.buzzer || '' : '', address_city: zone ? address.city || s.city : '',
       address_postal: zone ? postal.normalise(address.postal) : '', drop_off: zone ? address.dropOff || 'hand' : '', driver_notes: zone ? address.notes || '' : '', zone_name: zone ? zone.name : '',
       subtotal_cents: t.subtotal, delivery_cents: t.delivery, discount_cents: t.discount, tax_cents: t.tax, tip_cents: t.tip, total_cents: t.total,
-      tax_basis_points: t.taxBasisPoints, tax_included: t.taxIncluded, discount_code: discount ? discount.code : '', hold_expires_at: expires, created_at: now
+      tax_basis_points: t.taxBasisPoints, tax_included: t.taxIncluded, discount_code: discount ? discount.code : '', hold_expires_at: expires, weekly_key: input.weeklyKey || null, created_at: now
     }, conn);
     for (const l of lines) {
       const itemId = await repo.insert('order_items', { order_id: orderId, product_id: l.productId, size_id: l.sizeId, name: l.name, size_name: l.sizeName, spice: l.spice, notes: l.notes, unit_cents: l.unitCents, qty: l.qty, portions: l.portions }, conn);
       for (const o of l.options) await repo.insert('order_item_options', { order_item_id: itemId, option_id: o.id, group_name: o.group, name: o.name, add_cents: o.addCents }, conn);
-      if (waits) await repo.insert('stock_holds', { order_id: orderId, product_id: l.productId, date: input.date, portions: l.portions, expires_at: expires }, conn);
+      for (const p of l.parts) await repo.insert('order_item_parts', { order_item_id: itemId, product_id: p.productId, name: p.name, portions: p.portions }, conn);
+      if (waits) for (const x of [l, ...l.parts]) await repo.insert('stock_holds', { order_id: orderId, product_id: x.productId, date: input.date, portions: x.portions, expires_at: expires }, conn);
     }
     await repo.addHistory(orderId, waits ? 'pending_payment' : 'confirmed', phone ? 'Phone order' : '', input.userId, conn);
     return orderId;
@@ -151,7 +154,7 @@ async function markPaid(id, { provider, reference, amountCents, userId = null },
   const outcome = await transaction(async (conn) => {
     const peek = await repo.byId(id, conn);
     if (!peek) return 'missing';
-    await schedule.lockSlot(conn, peek.slot_date, peek.slot_start, peek.items.map((i) => i.product_id).filter(Boolean));
+    await schedule.lockSlot(conn, peek.slot_date, peek.slot_start, [...portionsUsed(fromOrder(peek.items)).keys()]);
     const o = await repo.lockById(id, conn);
     const first = await query('INSERT IGNORE INTO payments (order_id,provider,reference,amount_cents) VALUES (?,?,?,?)', [id, provider, reference, amountCents], conn);
     if (!first.affectedRows) return 'repeat';
@@ -165,7 +168,7 @@ async function markPaid(id, { provider, reference, amountCents, userId = null },
       const a = await availability.build({ now, from: o.slot_date, to: o.slot_date, exclude: id, conn });
       const w = a.days[0].windows.find((x) => x.start === o.slot_start);
       fits = Boolean(a.days[0].rules.open && a.days[0].rules[o.fulfilment] && w && w.left > 0 && o.slot_start_utc > now);
-      if (fits) try { checkStock(a.days[0], o.items.map((i) => ({ productId: i.product_id, name: i.name, portions: i.portions }))); } catch { fits = false; }
+      if (fits) try { checkStock(a.days[0], fromOrder(o.items)); } catch { fits = false; }
     }
     await repo.dropHolds(id, conn);
     await repo.update(id, { status: fits ? 'confirmed' : 'cancelled', hold_expires_at: null, cancel_reason: fits ? '' : 'Payment arrived after the portions were released' }, conn);
@@ -237,6 +240,7 @@ async function cancel(id, reason, { userId = null } = {}) {
   });
   const left = o.total_cents - o.refunded_cents;
   const result = o.paid_at && left > 0 ? await refund(id, left, reason, userId) : 'none';
+  if (o.courier_ref) await couriers.release(o).catch((err) => console.error(`Courier for ${o.number}: ${err.message}`)); // a failure shows on Today
   await notify.customer('cancelled', await repo.byId(id));
   return result;
 }
@@ -246,17 +250,18 @@ async function reschedule(id, date, start, { userId = null, now = new Date() } =
   await transaction(async (conn) => {
     const o = await repo.byId(id, conn);
     if (!sched.isDate(date) || !sched.isTime(start)) fail('date', 'Please choose a day and a time.');
-    await schedule.lockSlot(conn, date, start, o.items.map((i) => i.product_id).filter(Boolean));
+    await schedule.lockSlot(conn, date, start, [...portionsUsed(fromOrder(o.items)).keys()]);
     if ((await repo.lockById(id, conn)).status !== 'confirmed') fail('date', 'Only confirmed orders that are not cooking yet can be moved.');
     const a = await availability.build({ now, from: date, to: date, exclude: id, conn });
     const problem = sched.slotProblem({ day: a.days[0], start, method: o.fulfilment, now, leadHours: a.settings.lead_hours });
     if (problem) fail(problem.code, problem.message);
-    checkStock(a.days[0], o.items.filter((i) => i.product_id).map((i) => ({ productId: i.product_id, name: i.name, portions: i.portions })));
+    checkStock(a.days[0], fromOrder(o.items));
     const w = a.days[0].windows.find((x) => x.start === start);
     await repo.update(id, { slot_date: date, slot_start: w.start, slot_end: w.end, slot_start_utc: w.startUtc, slot_end_utc: w.endUtc }, conn);
     await repo.addHistory(id, 'confirmed', `Moved from ${o.slot_date} ${o.slot_start} to ${date} ${start}`, userId, conn);
   });
   const moved = await repo.byId(id);
+  if (moved.courier_ref) await couriers.release(moved).catch((err) => console.error(`Courier for ${moved.number}: ${err.message}`));
   await notify.customer('moved', moved, { suffix: `${date}T${start}` });
 }
 

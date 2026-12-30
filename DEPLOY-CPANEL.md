@@ -35,6 +35,7 @@ cPanel > MySQL Databases: create a database and a user, and add the user with **
 | `DB_HOST` | leave `127.0.0.1`. If it does not connect, use `localhost` |
 | `SESSION_SECRET` `CRON_SECRET` | two different long random strings, 40 letters and numbers or more |
 | `UPLOAD_DIR` | `/home/ACCT/mitzies-uploads` |
+| `UBER_CLIENT_ID` `UBER_CLIENT_SECRET` `UBER_CUSTOMER_ID` | Uber Direct dashboard. Leave empty to book couriers by hand |
 | `SMTP_HOST` `SMTP_USER` `SMTP_PASSWORD` | cPanel > Email Accounts > Connect Devices |
 | `STRIPE_...` | leave empty until there is a Stripe account |
 
@@ -83,7 +84,7 @@ cPanel > Cron Jobs:
 | Minute / hour | Command |
 |---|---|
 | `*/5 * * * *` | `curl -fsS -H "x-cron-key: CRON_SECRET" https://staging.mitziesjerkkitchen.ca/cron/expire-holds >/dev/null` |
-| `7 * * * *` | the same, with `/cron/reminders` |
+| `7 * * * *` | the same, with `/cron/reminders` (also places weekly orders) |
 | `12 * * * *` | the same, with `/cron/cook-sheet` |
 
 ## 7. SSL

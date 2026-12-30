@@ -12,12 +12,18 @@ const stockRows = (from, to, conn) => query('SELECT * FROM daily_stock WHERE dat
 /** Portions taken per dish per date: real orders plus holds that have not run out. */
 const dishUse = (from, to, now, { exclude = 0 } = {}, conn) => query(`
   SELECT date, product_id, SUM(portions) AS used FROM (
+    SELECT o.slot_date AS date, k.product_id, k.portions FROM orders o JOIN order_items i ON i.order_id = o.id JOIN order_item_parts k ON k.order_item_id = i.id
+      WHERE o.slot_date BETWEEN ? AND ? AND o.status IN ${COMMITTED} AND k.product_id IS NOT NULL AND o.id <> ?
+    UNION ALL
     SELECT o.slot_date AS date, i.product_id, i.portions FROM orders o JOIN order_items i ON i.order_id = o.id
       WHERE o.slot_date BETWEEN ? AND ? AND o.status IN ${COMMITTED} AND i.product_id IS NOT NULL AND o.id <> ?
     UNION ALL
     SELECT h.date, h.product_id, h.portions FROM stock_holds h JOIN orders o ON o.id = h.order_id
       WHERE h.date BETWEEN ? AND ? AND h.expires_at > ? AND o.status = 'pending_payment' AND o.id <> ?
-  ) u GROUP BY date, product_id`, [from, to, exclude, from, to, now, exclude], conn);
+  ) u GROUP BY date, product_id`, [from, to, exclude, from, to, exclude, from, to, now, exclude], conn);
+
+/** Dishes inside any of these packs. */
+const packParts = async (ids, conn) => (ids.length ? (await query(`SELECT DISTINCT product_id FROM pack_items WHERE pack_id IN (${ids.map(() => '?').join(',')})`, ids, conn)).map((r) => r.product_id) : []);
 
 const windowUse = (from, to, now, { exclude = 0 } = {}, conn) => query(`
   SELECT slot_date AS date, slot_start AS start, COUNT(*) AS used FROM orders
@@ -50,4 +56,4 @@ const saveZone = (id, z) => (id
   : query('INSERT INTO delivery_zones (name,prefixes,fee_cents,min_cents,is_active) VALUES (?,?,?,?,?)', [z.name, z.prefixes, z.fee, z.min, z.active]));
 const ordersOn = async (date) => (await one(`SELECT COUNT(*) AS n FROM orders WHERE slot_date=? AND status IN ${COMMITTED}`, [date])).n;
 
-module.exports = { COMMITTED, hours, overrides, windowLimits, stockRows, dishUse, windowUse, lockSlot, zones, saveHours, saveOverride, removeOverride, setWindowLimit, setStock, setSoldOut, copyStock, saveZone, ordersOn };
+module.exports = { COMMITTED, hours, overrides, windowLimits, stockRows, dishUse, packParts, windowUse, lockSlot, zones, saveHours, saveOverride, removeOverride, setWindowLimit, setStock, setSoldOut, copyStock, saveZone, ordersOn };

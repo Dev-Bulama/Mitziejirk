@@ -10,6 +10,8 @@ const orderRepo = require('../repositories/orders');
 const catalog = require('../repositories/catalog');
 const customers = require('../repositories/customers');
 const config = require('../config');
+const weekly = require('../services/weekly');
+const { portionsUsed } = require('../services/stock');
 const { save, back, flash, settle } = require('../middleware/shop');
 
 const { text, list } = cartService;
@@ -68,25 +70,29 @@ function setDay(req, res) {
 
 function cartAdd(req, res) {
   const dish = res.locals.menu.find((p) => p.id === Number(req.body.productId));
+  // Each "pick one" question has its own field name, so two on one dish do not cancel each other.
+  const chosen = Object.entries(req.body).filter(([k]) => k === 'options' || k.startsWith('choice_')).flatMap(([, x]) => x);
   const c = req.shop.raw;
   const day = c.date && req.shop.a.day(c.date);
   let error = dish ? null : 'That dish is no longer on the menu.';
   if (!day) error = error || 'Please choose a day first.';
   if (!error) {
-    const { line, error: bad } = cartService.buildLine(dish, req.body);
+    const { line, error: bad } = cartService.buildLine(dish, { ...req.body, options: chosen });
     error = bad;
     if (line) {
-      const already = req.shop.view().lines.filter((l) => l.productId === dish.id).reduce((n, l) => n + l.portions, 0);
+      const inCart = portionsUsed(req.shop.view().lines); const already = inCart.get(dish.id)?.n || 0;
+      const short = line.parts.find((p) => (inCart.get(p.productId)?.n || 0) + p.portions > day.dishes[p.productId].left);
       const { left, state } = day.dishes[dish.id];
       const name = sched.name.weekday(day.date);
       if (state === 'not_cooked') error = `We are not cooking ${dish.name} on ${name}.`;
       else if (state === 'sold_out') error = `${dish.name} is sold out for ${name}.`;
       else if (already + line.portions > left) error = already ? `Only ${left} left for ${name}, and you already have ${already}.` : `Only ${left} left for ${name}. Please lower the quantity.`;
-      else error = cartService.add(c, dish, req.body);
+      else if (short) error = `There is not enough ${short.name} left for ${name}. Please lower the quantity.`;
+      else error = cartService.add(c, dish, { ...req.body, options: chosen });
     }
   }
   if (error) {
-    if (!dish) { flash(req, 'error', error); return res.redirect(303, '/menu'); }
+    if (!dish || req.body.quick) { flash(req, 'error', error); return res.redirect(303, back(req)); }
     return res.status(422).page('pages/dish', { title: `${dish.name} | Mitzie's Jerk Kitchen`, dish, values: req.body, error });
   }
   save(req);
@@ -212,7 +218,9 @@ async function orderPage(req, res) {
   const st = res.locals.s;
   const steps = [['received', 'Received'], ['confirmed', 'Confirmed'], ['cooking', 'Cooking'], ...(o.fulfilment === 'pickup' ? [['ready', 'Ready']] : [['out_for_delivery', 'Out for delivery']]), ['completed', 'Completed']];
   const at = o.status === 'pending_payment' ? 0 : steps.findIndex(([k]) => k === o.status);
-  res.page('pages/order', { title: `Order ${o.number} | Mitzie's Jerk Kitchen`, noindex: true, o, steps, at, canCancel: orders.customerCanCancel(o, st), cancelUntil: orders.cancellableUntil(o, st), fakePay: payments.isFake(), label: orders.LABEL[o.status] });
+  const repeat = o.weekly_key ? await weekly.byId(Number(o.weekly_key.split(':')[0])) : await weekly.bySource(o.id);
+  const canRepeat = !repeat && o.email && !['cancelled', 'expired'].includes(o.status) ? weekly.methods(st, o.fulfilment) : [];
+  res.page('pages/order', { repeat, canRepeat, title: `Order ${o.number} | Mitzie's Jerk Kitchen`, noindex: true, o, steps, at, canCancel: orders.customerCanCancel(o, st), cancelUntil: orders.cancellableUntil(o, st), fakePay: payments.isFake(), label: orders.LABEL[o.status] });
 }
 async function orderCancel(req, res) {
   if (!orders.customerCanCancel(req.order, res.locals.s)) flash(req, 'error', 'It is too late to cancel online. Please call the kitchen.');
@@ -220,6 +228,28 @@ async function orderCancel(req, res) {
     try { await orders.cancel(req.order.id, 'Cancelled by customer'); } catch (err) { if (!(err instanceof orders.OrderError)) throw err; flash(req, 'error', err.message); }
   }
   res.redirect(303, `/order/${req.order.token}`);
+}
+/* weekly orders: the secret link is the key, as it is for one order */
+async function weeklyStart(req, res) {
+  const o = req.order;
+  try {
+    if (['cancelled', 'expired'].includes(o.status) || o.weekly_key) throw new orders.OrderError('items', 'This order cannot be repeated.');
+    const w = await weekly.start(o, String(req.body.payment));
+    return res.redirect(303, `/weekly/${w.token}`);
+  } catch (err) { if (!(err instanceof orders.OrderError)) throw err; flash(req, 'error', err.message); return res.redirect(303, `/order/${o.token}`); }
+}
+async function weeklyPage(req, res, next) {
+  const w = await weekly.byToken(req.params.token);
+  if (!w) return next('router');
+  return res.page('pages/weekly', { title: "Your weekly order | Mitzie's Jerk Kitchen", noindex: true, w, nextDate: w.status === 'stopped' ? null : await weekly.next(w), runs: await weekly.runs(w.id), ahead: weekly.ahead(res.locals.s) });
+}
+async function weeklyChange(req, res, next) {
+  const w = await weekly.byToken(req.params.token);
+  if (!w) return next('router');
+  const to = { pause: 'paused', resume: 'active', stop: 'stopped' }[req.body.action];
+  if (to) { await weekly.setStatus(w.id, to); flash(req, 'info', { paused: 'Paused. We will not place new orders until you start it again.', active: 'Your weekly order is on again.', stopped: 'Stopped. We will not place any more orders.' }[to]); }
+  if (req.body.action === 'skip') flash(req, 'info', (await weekly.skip(w, String(req.body.date))) ? `We will skip ${sched.name.short(String(req.body.date))}.` : 'That week has already been handled.');
+  return res.redirect(303, `/weekly/${w.token}`);
 }
 /** Development only: stands in for Stripe. */
 async function fakePayment(req, res, next) {
@@ -248,4 +278,4 @@ async function track(req, res) {
   return res.status(404).page('pages/track', { title: "Track your order | Mitzie's Jerk Kitchen", values: req.body, error: 'We could not find that order. Check the number in your confirmation email, and use the same phone or email you ordered with.' });
 }
 
-module.exports = { text, list, isEmail, isPhone, home, menuPage, dishPage, setDay, cartAdd, cartUpdate, cartPage, choices, checkoutPage, checkout, findOrder, orderPage, orderCancel, fakePayment, calendarFile, trackPage, track };
+module.exports = { weeklyStart, weeklyPage, weeklyChange, text, list, isEmail, isPhone, home, menuPage, dishPage, setDay, cartAdd, cartUpdate, cartPage, choices, checkoutPage, checkout, findOrder, orderPage, orderCancel, fakePayment, calendarFile, trackPage, track };

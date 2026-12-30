@@ -167,6 +167,35 @@ test('scheduled jobs need the key and are safe to run twice', async () => {
   assert.ok(once > before); assert.equal(await count(), once);
 });
 
+test('add-ons, a side in one tap at checkout, and a weekly order, all without JavaScript', async () => {
+  const owner = await login('owner@example.com'); const ox = dish('oxtail');
+  let r = await owner.post('/admin/menu/choices', { id: 0, name: 'Extras test', min: 0, max: 5, options: 'Extra gravy 1.50', dishes: ox.id }); assert.match((await owner.get('/admin/menu')).text, /could not read the price/);
+  r = await owner.post('/admin/menu/choices', { id: 0, name: 'Extras test', min: 0, max: 5, options: 'Extra gravy + 1.50\nPepper sauce', dishes: ox.id }); assert.equal(r.status, 303);
+  const g = (await S.catalog.optionGroups()).find((x) => x.name === 'Extras test'); assert.equal(g.max_select, 2);
+  const cat = (await S.catalog.categories()).find((c) => c.slug === 'sides-drinks').id;
+  const side = await S.catalog.save(0, { category_id: cat, slug: 'test-side', name: 'Test side', description: '', price_cents: 500, compare_at_cents: null, is_visible: 1, is_featured: 0, is_popular: 0, has_spice: 0, image_key: '', image_alt: '', daily_limit: 9, days_cooked: ox.days_cooked, allergens: '', is_extra: 1 }, [{ name: 'Regular', add_cents: 0, portions: 1 }], []);
+  const c = client(); assert.match((await c.get('/menu/oxtail')).text, /Extra gravy[\s\S]*\+\$1\.50/);
+  await c.post('/cart/add', { productId: ox.id, sizeId: ox.sizes[0].id, qty: 1, options: g.options[0].id });
+  assert.match((await c.get('/cart')).text, /Extra gravy \(\+\$1\.50\)/);
+  assert.match((await c.get('/checkout')).text, /Test side/);
+  r = await c.post('/cart/add', { productId: side, qty: 1, quick: 1, return: '/checkout' }); assert.equal(r.to, '/checkout');
+  const page = (await c.get('/checkout')).text; assert.match(page, /Test side/); assert.doesNotMatch(page, /name="quick"/);
+  await require('../repositories/settings').set('pay_pickup', true);
+  const o = await place(); assert.equal((await c.post(`/order/${o.token}/weekly`, { payment: 'card' })).to, `/order/${o.token}`);
+  r = await c.post(`/order/${o.token}/weekly`, { payment: 'pickup' }); assert.match(r.to, /^\/weekly\/[a-f0-9]{40}$/);
+  const w = r.to; const date = (await c.get(w)).text.match(/name="date" value="([^"]+)"/)[1]; assert.equal(date, S.sched.addDays(S.days[0], 7));
+  await c.post(w, { action: 'skip', date }); assert.notEqual((await c.get(w)).text.match(/name="date" value="([^"]+)"/)[1], date);
+  assert.match((await owner.get('/admin/weekly')).text, /Test Person/);
+  await c.post(w, { action: 'stop' }); assert.match((await c.get(w)).text, /is stopped/); assert.equal((await c.get(`/weekly/${'0'.repeat(40)}`)).status, 404);
+  assert.equal((await (await login('driver@example.com')).get('/admin/weekly')).status, 403);
+  // a family pack, from the owner's form to the cook sheet
+  const form = { category_id: cat, name: 'Pack test', price: '50', description: 'x', size_name: 'Regular', size_add: '', size_portions: '1', days: [0, 1, 2, 3, 4, 5, 6], daily_limit: '5', part_dish: [ox.id, ''], part_portions: ['3', ''], is_visible: 1 };
+  r = await owner.post('/admin/menu/new', { ...form, part_portions: ['', ''] }); assert.match(r.text, /how many portions/);
+  r = await owner.post('/admin/menu/new', form); assert.equal(r.status, 303, r.text.slice(0, 200));
+  const made = (await S.catalog.products()).find((p) => p.slug === 'pack-test'); assert.deepEqual(made.parts.map((x) => [x.productId, x.portions]), [[ox.id, 3]]);
+  assert.match((await c.get('/menu/pack-test')).text, /In this meal[\s\S]*3 x Oxtail/);
+});
+
 test('old addresses redirect, unknown ones are a proper 404, and headers are set', async () => {
   const c = client();
   for (const [from, to] of Object.entries({ '/food/bbq-fried-chicken/': '/menu/bbq-chicken', '/contact-us/': '/contact', '/gallery-grid-view/': '/gallery' })) { const r = await c.get(from); assert.equal(r.status, 301); assert.equal(r.to, to); }

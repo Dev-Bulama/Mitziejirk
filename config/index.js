@@ -36,6 +36,10 @@ module.exports = {
     // Stand-in for card payments while developing. Ignored in production.
     fake: !production && env.FAKE_PAYMENTS === '1'
   },
+  uber: {
+    clientId: env.UBER_CLIENT_ID || '', clientSecret: env.UBER_CLIENT_SECRET || '', customerId: env.UBER_CUSTOMER_ID || '',
+    fake: !production && env.FAKE_COURIER === '1'
+  },
   smtp: {
     host: env.SMTP_HOST || '',
     port: Number(env.SMTP_PORT || 465),

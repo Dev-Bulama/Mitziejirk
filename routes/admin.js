@@ -26,12 +26,14 @@ r.post('/orders/new', owner, h(a.phoneSave));
 r.get('/orders', team, h(a.ordersPage));
 r.get('/orders/:id', all, h(a.loadOrder), h(a.orderPage));
 r.post('/orders/:id/advance', all, h(a.loadOrder), h(a.orderAdvance));
-for (const [path, fn] of [['paid', a.orderPaid], ['cancel', a.orderCancel], ['refund', a.orderRefund], ['refund-sent', a.refundSent], ['move', a.orderMove], ['driver', a.orderDriver]]) r.post(`/orders/:id/${path}`, owner, h(a.loadOrder), h(fn));
+for (const [path, fn] of [['paid', a.orderPaid], ['cancel', a.orderCancel], ['refund', a.orderRefund], ['refund-sent', a.refundSent], ['move', a.orderMove], ['driver', a.orderDriver], ['courier', a.orderCourier]]) r.post(`/orders/:id/${path}`, owner, h(a.loadOrder), h(fn));
 
 r.get('/', (req, res, next) => (req.user.role === 'driver' ? res.redirect('/admin/delivery') : next()), team, h(a.todayPage));
 r.get('/cook-sheet', team, h(a.cookSheet));
 
 r.use(owner);
+r.get('/weekly', h(a.weeklyList));
+r.post('/weekly/:id', h(a.weeklyChange));
 r.get('/calendar', h(a.calendar));
 r.post('/hours', h(a.hoursSave));
 r.get('/calendar/:date', h(a.dayPage));
@@ -39,6 +41,7 @@ r.post('/calendar/:date', h(a.daySave));
 r.post('/calendar/:date/toggle', h(a.dayToggle));
 r.get('/menu', h(a.menuPage));
 r.post('/menu/choices', h(a.groupSave));
+r.post('/menu/choices/remove', h(a.groupRemove));
 r.get('/menu/new', h((req, res, next) => a.dishForm(req, res, next)));
 r.post('/menu/new', photo, h(a.dishSave));
 r.get('/menu/:id', h((req, res, next) => a.dishForm(req, res, next)));

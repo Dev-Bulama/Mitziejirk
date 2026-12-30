@@ -12,12 +12,19 @@ const catering = require('../services/catering');
 const sched = require('../services/scheduling');
 
 (async () => {
-  for (const t of ['stock_holds', 'refunds', 'payments', 'order_status_history', 'orders', 'catering_requests', 'daily_stock', 'time_windows', 'date_overrides', 'login_links', 'customers', 'recipe_items', 'ingredients', 'discount_codes']) await query(`DELETE FROM ${t}`);
-  await settings.set('etransfer_email', 'demo@example.com');
+  for (const t of ['weekly_orders', 'stock_holds', 'refunds', 'payments', 'order_status_history', 'orders', 'catering_requests', 'daily_stock', 'time_windows', 'date_overrides', 'login_links', 'customers', 'recipe_items', 'ingredients', 'discount_codes']) await query(`DELETE FROM ${t}`);
+  await settings.set('etransfer_email', 'demo@example.com'); await settings.set('pay_pickup', true);
   const hash = await bcrypt.hash('demo password only', 12);
   for (const [n, e, r] of [['Demo Owner', 'owner@example.com', 'owner'], ['Demo Kitchen', 'kitchen@example.com', 'kitchen'], ['Demo Driver', 'driver@example.com', 'driver']]) await query('INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash), is_active=1', [n, e, hash, r]);
   const [{ id: owner }] = await query("SELECT id FROM users WHERE email='owner@example.com'");
   const [{ id: driver }] = await query("SELECT id FROM users WHERE email='driver@example.com'");
+  // Made-up add-ons, side, drink and family pack, so those screens can be checked. Names start with Demo.
+  await query("DELETE FROM option_groups WHERE name='Demo add-ons'"); await query("DELETE FROM products WHERE slug LIKE 'demo-%'");
+  const before = await catalog.products(); const id = (slug) => before.find((p) => p.slug === slug).id; const cats = await catalog.categories();
+  const add = (slug, name, cents, cat, extra, parts) => catalog.save(0, { category_id: cats.find((c) => c.slug === cat).id, slug, name, description: 'Made up for checking the design.', price_cents: cents, compare_at_cents: null, is_visible: 1, is_featured: 0, is_popular: 0, has_spice: 0, image_key: '', image_alt: '', daily_limit: 10, days_cooked: before.find((p) => p.slug === 'jerk-chicken').days_cooked, allergens: '', is_extra: extra }, [{ name: 'Regular', add_cents: 0, portions: 1 }], [], parts);
+  await add('demo-side', 'Demo side', 500, 'sides-drinks', 1); await add('demo-drink', 'Demo drink', 300, 'sides-drinks', 1);
+  await add('demo-family-pack', 'Demo family pack', 9900, 'boxes', 0, [{ productId: id('jerk-chicken'), portions: 4 }, { productId: id('curry-goat'), portions: 2 }]);
+  await catalog.saveGroup(0, { name: 'Demo add-ons', min: 0, max: 2 }, [{ name: 'Demo extra gravy', add_cents: 150 }, { name: 'Demo extra rice', add_cents: 400 }, { name: 'Demo pepper sauce', add_cents: 0 }], ['jerk-chicken', 'oxtail', 'jerk-pork'].map(id));
   const products = (await catalog.products()).filter((p) => p.is_visible);
   const P = (slug) => products.find((p) => p.slug === slug);
   const item = (slug, qty, notes = '', spicy = true) => { const p = P(slug); return { productId: p.id, sizeId: p.sizes[0].id, spice: p.has_spice ? (spicy ? 'spicy' : 'mild') : '', options: [], qty, notes }; };
@@ -48,6 +55,8 @@ const sched = require('../services/scheduling');
   await schedule.saveOverride({ date: d2, is_closed: 1, opens: null, closes: null, pickup: null, delivery: null, note: 'Demo closed day' });
   for (const w of windowsOf(d3)) { await schedule.setWindowLimit(d3, w.start, 1); await place(d3, w.start, [item('fried-chicken', 1)]); }
   const wf = windowsOf(d4); for (const w of wf.slice(0, Math.ceil(wf.length * 0.8))) { await schedule.setWindowLimit(d4, w.start, 1); await place(d4, w.start, [item('bbq-chicken', 1)]); }
+  const weekly = require('../services/weekly'); const wk = await place(d1, w1[1].start, [item('demo-family-pack', 1), item('jerk-chicken', 2)], { payment: 'pickup' });
+  await weekly.start(await require('../repositories/orders').byId(wk.id), 'pickup'); await weekly.run();
   const wait = await orders.place({ source: 'phone', userId: owner, date: open[5], start: windowsOf(open[5])[0].start, method: 'pickup', items: [item('oxtail', 1)], name: 'Test Waiting', phone: '416 555 0199', email: '', payment: 'etransfer', tip: '0' });
   const back = await place(d0, w0[3].start, [item('oxtail', 1)]); await orders.cancel(back.id, 'Customer called', { userId: owner });
   await catering.create({ name: 'Test Host', email: 'host@example.com', phone: '416 555 0100', event_type: 'Birthday', event_date: open[6], event_time: '16:00', guests: 40, dishes: 'Jerk Chicken, Curry Goat', budget: '', fulfilment: 'pickup', postal_code: '', notes: 'Two guests like it very mild.' });

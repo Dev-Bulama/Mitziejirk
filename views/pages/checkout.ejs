@@ -58,6 +58,7 @@ const head = (num, t, id) => `<h2 class="flex items-center gap-3 text-[1.55rem] 
       <h2 class="text-[1.4rem]">Order summary</h2><%- err('items') %><%- err('total') %>
       <div id="live-summary" data-live>
         <div class="summary-lines"><%- include('../partials/cart-lines', { back: '/checkout', uid: 's' }) %></div>
+        <%- include('../partials/suggest', { back: '/checkout', uid: 's' }) %>
         <form method="post" action="/cart/choices" data-swap class="field mb-4"><%- csrfField %><input type="hidden" name="return" value="/checkout"><label for="code">Discount code</label><div class="flex gap-2"><input id="code" name="code" value="<%= cart.code %>" autocapitalize="characters" autocomplete="off"><button class="btn-line">Apply</button></div>
           <% if (cart.discountError) { %><p class="error"><%- icon('alert', 18) %><%= cart.discountError %></p><% } else if (cart.discount) { %><p class="hint">Code applied.</p><% } %></form>
         <% if (s.tips_enabled) { const custom = String(cart.tip).startsWith('custom:'); %>

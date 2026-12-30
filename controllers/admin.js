@@ -8,6 +8,8 @@ const customersRepo = require('../repositories/customers');
 const settingsRepo = require('../repositories/settings');
 const defaults = require('../config/defaults');
 const COURIERS = require('../config/couriers');
+const couriers = require('../services/couriers');
+const weekly = require('../services/weekly');
 const orders = require('../services/orders');
 const payments = require('../services/payments');
 const catering = require('../services/catering');
@@ -79,13 +81,16 @@ async function orderPage(req, res, next) {
   if (!driverMay(req)) return next('router');
   const from = today();
   const [history, refunds, drivers, a] = await Promise.all([orderRepo.history(o.id), orderRepo.refunds(o.id), repo.drivers(), availability.build({ now: new Date(), from, to: sched.addDays(from, res.locals.s.horizon_days), exclude: o.id })]);
-  return page(res, 'order', `Order ${o.number}`, { o, COURIERS, history, refunds, drivers, a, moveTo: dateOr(req.query.move, ''), LABEL: orders.LABEL, next: orders.nextStatus(o) });
+  return page(res, 'order', `Order ${o.number}`, { o, COURIERS, courierReady: couriers.ready(), COURIER_STATUS: couriers.STATUS, history, refunds, drivers, a, moveTo: dateOr(req.query.move, ''), LABEL: orders.LABEL, next: orders.nextStatus(o) });
 }
 async function orderAdvance(req, res, next) {
   if (!driverMay(req)) return next('router');
   if (req.user.role === 'driver' && !['cooking', 'out_for_delivery'].includes(req.order.status)) { say(req, 'The kitchen has not finished this order yet.', 'error'); return back(req, res, '/admin/delivery'); }
   const moved = await orders.advance(req.order.id, String(req.body.from), req.user.id);
   say(req, moved ? `${moved.number}: ${orders.LABEL[moved.status]}.` : 'Someone already updated that order.', moved ? 'good' : 'error');
+  if (moved && moved.status === 'cooking' && moved.fulfilment === 'delivery' && moved.paid_at && !moved.driver_id && !moved.courier && res.locals.s.courier_auto && couriers.ready()) {
+    await attempt(req, async () => { const o = await couriers.book(moved.id); await repo.audit(req.user.id, 'courier booked automatically', `${o.number} ${money.format(o.courier_cents)}`); say(req, `Uber Direct booked for ${money.format(o.courier_cents)}.`); });
+  }
   return back(req, res, `/admin/orders/${req.order.id}`);
 }
 async function orderPaid(req, res) {
@@ -127,7 +132,8 @@ async function orderDriver(req, res) {
   const o = req.order; const who = String(req.body.driver || '');
   await attempt(req, async () => {
     need(o.fulfilment === 'delivery' && !['cancelled', 'expired'].includes(o.status), 'This order does not need a delivery.');
-    const set = { driver_id: null, courier: '', courier_url: '', courier_cents: null }; let name = 'nobody';
+    need(!o.courier_ref, 'Cancel the Uber courier first.');
+    const set = { courier_status: '', courier_note: '', driver_id: null, courier: '', courier_url: '', courier_cents: null }; let name = 'nobody';
     if (Object.hasOwn(COURIERS, who)) {
       const link = String(req.body.track || '').trim(); const cost = String(req.body.cost || '').trim();
       Object.assign(set, { courier: who, courier_url: link && webLink(link), courier_cents: cost ? money.parse(cost) : null }); name = COURIERS[who];
@@ -141,6 +147,27 @@ async function orderDriver(req, res) {
     await repo.audit(req.user.id, 'set delivery', `${o.number} to ${name}`);
   }, 'Delivery saved.');
   return back(req, res, `/admin/orders/${o.id}`);
+}
+/** Uber Direct, booked by the site: ask the price, book, or cancel. */
+async function orderCourier(req, res) {
+  const o = req.order;
+  await attempt(req, async () => {
+    if (req.body.action === 'price') say(req, `Uber Direct would cost ${money.format((await couriers.quote(o)).fee)} right now. Nothing is booked yet.`);
+    if (req.body.action === 'book') { const b = await couriers.book(o.id); await repo.audit(req.user.id, 'courier booked', `${b.number} ${money.format(b.courier_cents)}`); say(req, `Uber Direct booked for ${money.format(b.courier_cents)}.`); }
+    if (req.body.action === 'cancel') { await couriers.release(o); await repo.audit(req.user.id, 'courier cancelled', o.number); say(req, 'Courier cancelled. Uber may still charge you, so check your Uber Direct page.'); }
+  });
+  back(req, res, `/admin/orders/${o.id}`);
+}
+/* weekly orders */
+async function weeklyList(req, res) {
+  const rows = await weekly.list();
+  for (const w of rows) { w.next = w.status === 'active' ? await weekly.next(w) : null; [w.last] = await weekly.runs(w.id); }
+  page(res, 'weekly', 'Weekly orders', { rows });
+}
+async function weeklyChange(req, res) {
+  const to = { pause: 'paused', resume: 'active', stop: 'stopped' }[req.body.action];
+  if (to) { await weekly.setStatus(Number(req.params.id), to); await repo.audit(req.user.id, `weekly order ${to}`, req.params.id); say(req, 'Saved. The customer is not told, so please let them know.'); }
+  res.redirect(303, '/admin/weekly');
 }
 /* phone orders */
 async function phoneForm(req, res, extra = {}) {
@@ -233,9 +260,10 @@ async function hoursSave(req, res) {
 const menuPage = async (req, res) => page(res, 'menu', 'Menu', { products: await catalog.products(), groups: await catalog.optionGroups() });
 async function dishForm(req, res, next, extra = {}) {
   const id = Number(req.params.id) || 0;
-  const p = id ? (await catalog.products()).find((x) => x.id === id) : { sizes: [{ name: 'Regular', add_cents: 0, portions: 1 }], groups: [], days: [0, 1, 2, 3, 4, 5, 6], is_visible: 0 };
+  const dishes = await catalog.products();
+  const p = id ? dishes.find((x) => x.id === id) : { parts: [], sizes: [{ name: 'Regular', add_cents: 0, portions: 1 }], groups: [], days: [0, 1, 2, 3, 4, 5, 6], is_visible: 0 };
   if (!p) return next('router');
-  return page(res, 'dish', p.name || 'New dish', { p, cats: await catalog.categories(), groups: await catalog.optionGroups(), error: null, ...extra });
+  return page(res, 'dish', p.name || 'New dish', { p, dishes, cats: await catalog.categories(), groups: await catalog.optionGroups(), error: null, ...extra });
 }
 async function dishSave(req, res, next) {
   const id = Number(req.params.id) || 0;
@@ -253,12 +281,18 @@ async function dishSave(req, res, next) {
     const names = list(b.size_name); const adds = list(b.size_add); const por = list(b.size_portions);
     const sizes = names.map((n, i) => ({ name: text(n, 40), add_cents: adds[i] ? money.parse(adds[i]) : 0, portions: Math.max(1, Math.min(20, Number(por[i]) || 1)) })).filter((s) => s.name);
     need(sizes.length, 'Keep at least one size.'); need(sizes.every((s) => s.add_cents !== null), 'Enter size prices like 3.00.'); need(new Set(sizes.map((s) => s.name.toLowerCase())).size === sizes.length, 'Each size needs its own name.');
+    const amounts = list(b.part_portions); const all = await catalog.products();
+    const parts = list(b.part_dish).map((d, i) => ({ productId: Number(d), portions: Number(amounts[i]) })).filter((x) => x.productId);
+    need(parts.every((x) => Number.isInteger(x.portions) && x.portions > 0 && x.portions <= 50), 'Enter how many portions of each dish go in the pack.');
+    need(parts.every((x) => all.some((d) => d.id === x.productId && !d.parts.length && d.id !== id)), 'A pack can only hold normal dishes, not another pack.');
+    need(new Set(parts.map((x) => x.productId)).size === parts.length, 'List each dish in the pack once.');
+    need(!parts.length || !all.some((d) => d.parts.some((x) => x.productId === id)), 'This dish is inside another pack, so it cannot be a pack itself.');
     const days = list(b.days).map(Number).filter((d) => d >= 0 && d <= 6); need(days.length, 'Choose at least one day.');
     const limit = b.daily_limit === '' || b.daily_limit === undefined ? null : Number(b.daily_limit); need(limit === null || (Number.isInteger(limit) && limit >= 0 && limit <= 1000), 'Enter portions as a whole number.');
     let image = old ? old.image_key : '';
     if (req.file) image = await uploads.savePhoto(req.file.buffer);
     need(!image || text(b.image_alt, 200), 'Describe the photo, for people who cannot see it.');
-    const saved = await catalog.save(id, { category_id: cat.id, slug, name, description: text(b.description, 500), price_cents: price, compare_at_cents: compare, is_visible: b.is_visible ? 1 : 0, is_featured: b.is_featured ? 1 : 0, is_popular: b.is_popular ? 1 : 0, has_spice: b.has_spice ? 1 : 0, image_key: image, image_alt: text(b.image_alt, 200), daily_limit: limit, days_cooked: days.join(','), allergens: text(b.allergens, 300) }, sizes, list(b.groups).map(Number).filter(Boolean));
+    const saved = await catalog.save(id, { category_id: cat.id, slug, name, description: text(b.description, 500), price_cents: price, compare_at_cents: compare, is_visible: b.is_visible ? 1 : 0, is_featured: b.is_featured ? 1 : 0, is_popular: b.is_popular ? 1 : 0, has_spice: b.has_spice ? 1 : 0, image_key: image, image_alt: text(b.image_alt, 200), daily_limit: limit, days_cooked: days.join(','), allergens: text(b.allergens, 300), is_extra: b.is_extra ? 1 : 0 }, sizes, list(b.groups).map(Number).filter(Boolean), parts);
     await repo.audit(req.user.id, id ? 'changed dish' : 'added dish', `${name} ${price === null ? '' : money.format(price)}`);
     say(req, `${name} saved.`);
     return res.redirect(303, `/admin/menu/${saved}`);
@@ -277,15 +311,21 @@ async function dishVisible(req, res) {
 }
 async function groupSave(req, res) {
   await attempt(req, async () => {
-    const name = text(req.body.name, 80); const min = Number(req.body.min); const max = Number(req.body.max);
+    const name = text(req.body.name, 80); const min = Number(req.body.min); let max = Number(req.body.max);
     need(name, 'Name the choice, for example "Choose your meats".');
     const options = String(req.body.options || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^(.*?)(?:\s*\+\s*\$?(\d+(?:\.\d{1,2})?))?$/); return { name: text(m[1], 80), add_cents: m[2] ? money.parse(m[2]) : 0 }; });
     need(options.length >= 1, 'Add at least one option, one per line.');
-    need(Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max >= 1 && min <= max && max <= options.length, 'Check how many can be picked.');
-    await catalog.saveGroup(Number(req.body.id) || 0, { name, min, max }, options);
-  }, 'Choices saved.');
+    const odd = options.find((o) => !o.add_cents && /[+$]|\d[.,]\d\d$/.test(o.name)); need(!odd, `We could not read the price in "${odd?.name}". Write it like this: Extra gravy + 1.50`);
+    need(new Set(options.map((o) => o.name.toLowerCase())).size === options.length, 'Two options have the same name.');
+    max = Math.min(max, options.length);
+    need(Number.isInteger(min) && Number.isInteger(max) && min >= 0 && max >= 1 && min <= max, 'Check how many can be picked.');
+    try { await catalog.saveGroup(Number(req.body.id) || 0, { name, min, max }, options, list(req.body.dishes).map(Number).filter(Boolean)); } catch (e) { if (e.code === 'ER_DUP_ENTRY') throw friendly('There is already a list with that name.'); throw e; }
+    await repo.audit(req.user.id, 'changed add-ons', name);
+  }, 'Add-ons saved.');
   res.redirect(303, '/admin/menu#choices');
 }
+
+async function groupRemove(req, res) { await catalog.removeGroup(Number(req.body.id) || 0); await repo.audit(req.user.id, 'deleted add-ons', req.body.id); say(req, 'List deleted. Orders you already have keep their add-ons.'); res.redirect(303, '/admin/menu#choices'); }
 
 /* ---------- stock ---------- */
 async function stockPage(req, res) {
@@ -352,7 +392,7 @@ async function cateringUpdate(req, res) {
 async function deliveryPage(req, res) {
   const date = dateOr(req.query.date, today()); const driver = req.user.role === 'driver';
   const rows = await orderRepo.list(`slot_date=? AND fulfilment='delivery' AND status IN ('confirmed','cooking','ready','out_for_delivery','completed') ${driver ? 'AND driver_id=?' : ''}`, driver ? [date, req.user.id] : [date], 'ORDER BY slot_start_utc, address_postal, id');
-  page(res, 'delivery', 'Delivery', { date, rows, driver, COURIERS, drivers: driver ? [] : await repo.drivers(), zones: driver ? [] : await schedule.zones() });
+  page(res, 'delivery', 'Delivery', { date, rows, driver, COURIERS, courierReady: couriers.ready(), COURIER_STATUS: couriers.STATUS, drivers: driver ? [] : await repo.drivers(), zones: driver ? [] : await schedule.zones() });
 }
 async function zoneSave(req, res) {
   await attempt(req, async () => {
@@ -446,4 +486,4 @@ async function reviewSave(req, res) {
   res.redirect(303, '/admin/settings#reviews');
 }
 
-module.exports = { loginPage, login, logout, poll, todayPage, cookSheet, ordersPage, loadOrder, orderPage, orderAdvance, orderPaid, orderCancel, orderRefund, refundSent, orderMove, orderDriver, phoneForm, phoneSave, calendar, dayToggle, dayPage, daySave, hoursSave, menuPage, dishForm, dishSave, dishVisible, groupSave, stockPage, stockSave, soldOut, stockCopy, shopping, ingredientSave, ingredientRemove, recipeSave, cateringList, cateringOne, cateringUpdate, deliveryPage, zoneSave, customers, discounts, discountAdd, discountToggle, reports, reportCsv, settingsPage, settingsSave, userAdd, userToggle, passwordChange, reviewSave };
+module.exports = { loginPage, login, logout, poll, todayPage, cookSheet, ordersPage, loadOrder, orderPage, orderAdvance, orderPaid, orderCancel, orderRefund, refundSent, orderMove, orderDriver, orderCourier, weeklyList, weeklyChange, phoneForm, phoneSave, calendar, dayToggle, dayPage, daySave, hoursSave, menuPage, dishForm, dishSave, dishVisible, groupSave, groupRemove, stockPage, stockSave, soldOut, stockCopy, shopping, ingredientSave, ingredientRemove, recipeSave, cateringList, cateringOne, cateringUpdate, deliveryPage, zoneSave, customers, discounts, discountAdd, discountToggle, reports, reportCsv, settingsPage, settingsSave, userAdd, userToggle, passwordChange, reviewSave };

@@ -25,6 +25,9 @@ r.get('/order/:token', h(shop.findOrder), h(shop.orderPage));
 r.get('/order/:token/calendar.ics', h(shop.findOrder), shop.calendarFile);
 r.post('/order/:token/cancel', limits.checkout, h(shop.findOrder), h(shop.orderCancel));
 r.post('/order/:token/test-payment', h(shop.findOrder), h(shop.fakePayment));
+r.post('/order/:token/weekly', limits.checkout, h(shop.findOrder), h(shop.weeklyStart));
+r.get('/weekly/:token', h(shop.weeklyPage));
+r.post('/weekly/:token', limits.checkout, h(shop.weeklyChange));
 r.get('/track', shop.trackPage);
 r.post('/track', limits.track, h(shop.track));
 

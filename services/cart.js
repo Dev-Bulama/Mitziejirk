@@ -6,6 +6,7 @@ const pricing = require('./pricing');
 const money = require('./money');
 const postal = require('./postal');
 const { nextFor } = require('./availability');
+const { portionsUsed } = require('./stock');
 
 const MAX_QTY = 20;
 const MAX_LINES = 30;
@@ -33,7 +34,8 @@ function buildLine(product, raw) {
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) return { error: `Please choose a quantity from 1 to ${MAX_QTY}.` };
   return { line: {
     id: raw.id, product, productId: product.id, sizeId: size.id, sizeName: product.sizes.length > 1 ? size.name : '', spice, options, qty,
-    notes: text(raw.notes, 200), unitCents: product.price_cents + size.add_cents + options.reduce((s, o) => s + o.addCents, 0), portions: size.portions * qty
+    notes: text(raw.notes, 200), unitCents: product.price_cents + size.add_cents + options.reduce((s, o) => s + o.addCents, 0), portions: size.portions * qty,
+    name: product.name, parts: product.parts.map((p) => ({ ...p, portions: p.portions * size.portions * qty }))
   } };
 }
 
@@ -68,8 +70,8 @@ function view(cart, avail, zones, discount = null) {
     const { line, error } = buildLine(product, item);
     if (line) lines.push(line); else gone.push({ id: item.id, name: product ? product.name : 'A dish', reason: error });
   }
-  const wanted = {};
-  for (const l of lines) wanted[l.productId] = (wanted[l.productId] || 0) + l.portions;
+  const used = portionsUsed(lines);
+  const wanted = Object.fromEntries([...used].map(([id, u]) => [id, u.n]));
   for (const l of lines) {
     const s = day && day.dishes[l.productId];
     l.problem = null;
@@ -78,8 +80,9 @@ function view(cart, avail, zones, discount = null) {
     if (s.state === 'not_cooked') l.problem = `Not cooked on ${dayName}`;
     else if (s.state === 'sold_out') l.problem = `Sold out for ${dayName}`;
     else if (wanted[l.productId] > s.left) l.problem = `Only ${s.left} left for ${dayName}`;
+    if (!l.problem) for (const p of l.parts) { const left = day.dishes[p.productId].left; if (wanted[p.productId] > left) l.problem = `Only ${left} ${p.name} left for ${dayName}, which this needs`; }
     if (l.problem) l.next = nextFor(avail, l.productId, day.date, wanted[l.productId]);
-    l.canIncrease = l.qty < MAX_QTY && wanted[l.productId] + l.portions / l.qty <= s.left;
+    l.canIncrease = l.qty < MAX_QTY && [l, ...l.parts].every((x) => wanted[x.productId] + x.portions / l.qty <= day.dishes[x.productId].left);
   }
   const subtotal = lines.reduce((s, l) => s + l.unitCents * l.qty, 0);
   const zone = postal.zoneFor(cart.postal, zones);
@@ -97,4 +100,16 @@ function view(cart, avail, zones, discount = null) {
   };
 }
 
-module.exports = { MAX_QTY, empty, add, buildLine, tipCents, view, text, list };
+/** Up to three things to offer with this order: the owner's extras first, otherwise one dish from another section. */
+function extras(cart, menu, day) {
+  if (!cart.lines.length || !day) return [];
+  const have = new Set(cart.lines.map((l) => l.productId)); const sections = new Set(cart.lines.map((l) => l.product.category_slug));
+  const free = menu.filter((p) => !have.has(p.id) && day.dishes[p.id].left > 0);
+  const chosen = free.filter((p) => p.is_extra).slice(0, 3);
+  if (chosen.length || menu.some((p) => p.is_extra)) return chosen;
+  return free.filter((p) => !sections.has(p.category_slug)).sort((x, y) => (y.category_slug === 'soup') - (x.category_slug === 'soup') || y.is_popular - x.is_popular).slice(0, 1);
+}
+/** True when a dish can be added in one tap, because there is nothing to choose. */
+const oneTap = (p) => p.sizes.length === 1 && !p.has_spice && !p.groups.some((g) => g.min_select > 0);
+
+module.exports = { extras, oneTap, MAX_QTY, empty, add, buildLine, tipCents, view, text, list };

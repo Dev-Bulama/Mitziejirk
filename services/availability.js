@@ -38,6 +38,14 @@ async function build({ now, from, to, exclude = 0, conn, settings, products }) {
       const used = usedBy.get(`${date}|${p.id}`) || 0;
       dishes[p.id] = { limit, used, soldOut: Boolean(s && s.sold_out), ...sched.dishState({ limit, used, cooked: p.days.includes(sched.weekday(date)), soldOut: Boolean(s && s.sold_out), lowAt: settings.low_stock_at }) };
     }
+    // A pack can only be sold while every dish inside it can.
+    for (const p of products) {
+      const d = dishes[p.id];
+      if (!p.parts.length || d.state === 'not_cooked') continue;
+      const inside = p.parts.map((x) => ({ d: dishes[x.productId], n: x.portions }));
+      const left = Math.min(d.left, ...inside.map((x) => Math.floor(x.d.left / x.n)));
+      Object.assign(d, sched.dishState({ limit: left, used: 0, cooked: inside.every((x) => x.d.state !== 'not_cooked'), soldOut: false, lowAt: settings.low_stock_at }));
+    }
     const status = sched.dayStatus({ rules, windows, dishes: products.filter((p) => p.is_visible && p.price_cents !== null).map((p) => dishes[p.id]) });
     days.push({ date, rules, windows, dishes, status, statusLabel: sched.STATUS_LABEL[status], orderable: sched.canOrder(status) });
   }

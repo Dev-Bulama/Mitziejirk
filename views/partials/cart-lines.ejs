@@ -9,7 +9,8 @@
     <div class="overflow-hidden rounded self-start"><%- photo(l.product, { sizes: '64px', cls: 'shot' }) %></div>
     <div>
       <div class="flex justify-between gap-3"><p class="font-bold leading-snug"><%= l.product.name %></p><p class="price"><%= money.format(l.unitCents * l.qty) %></p></div>
-      <p class="fine leading-snug"><%= [l.sizeName, l.spice && (l.spice === 'mild' ? 'Mild' : 'Spicy'), ...l.options.map(o => o.name)].filter(Boolean).join(', ') %></p>
+      <p class="fine leading-snug"><%= [l.sizeName, l.spice && (l.spice === 'mild' ? 'Mild' : 'Spicy'), ...l.options.map(o => o.name + (o.addCents ? ` (+${money.format(o.addCents)})` : ''))].filter(Boolean).join(', ') %></p>
+      <% if (l.parts.length) { %><p class="fine leading-snug">Includes <%= l.parts.map(x => `${x.portions} x ${x.name}`).join(', ') %></p><% } %>
       <% if (l.notes) { %><p class="fine leading-snug">Note: <%= l.notes %></p><% } %>
       <% if (l.problem) { %>
         <p class="error"><%- icon('alert', 18) %><%= l.problem %></p>

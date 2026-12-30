@@ -49,6 +49,7 @@ Add these in the app's Environment variables, then redeploy. The full list is in
 | `UPLOAD_DIR` | a folder **outside** the app, such as `/home/USER/mitzies-uploads` |
 | `STRIPE_SECRET_KEY` `STRIPE_PUBLISHABLE_KEY` | Stripe **test** keys |
 | `STRIPE_WEBHOOK_SECRET` | from step 5 |
+| `UBER_CLIENT_ID` `UBER_CLIENT_SECRET` `UBER_CUSTOMER_ID` | Uber Direct dashboard. Leave empty to book couriers by hand |
 | `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASSWORD` `MAIL_FROM` | from the mailbox |
 
 Make a random string on your computer:
@@ -91,7 +92,7 @@ hPanel > Advanced > Cron Jobs. Every job is safe to run late or twice.
 | When | Command |
 |---|---|
 | Every 5 minutes | `curl -fsS -H "x-cron-key: CRON_SECRET" https://staging.mitziesjerkkitchen.ca/cron/expire-holds` |
-| Every hour | the same, ending `/cron/reminders` |
+| Every hour | the same, ending `/cron/reminders` (also places weekly orders) |
 | Every hour | the same, ending `/cron/cook-sheet` |
 
 Replace `CRON_SECRET` with your value. The app works out Toronto time itself, so the server's time zone does not matter.

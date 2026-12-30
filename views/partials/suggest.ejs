@@ -1,10 +1,5 @@
-<%# One relevant suggestion: something from a category not in the order yet, soup first. Expects: back %>
-<% const have = new Set(cart.lines.map(l => l.product.category_slug));
-   const pick = menu.filter(p => !have.has(p.category_slug) && day && day.dishes[p.id].left > 0).sort((x, y) => (y.category_slug === 'soup') - (x.category_slug === 'soup') || y.is_popular - x.is_popular)[0]; %>
-<% if (pick && cart.lines.length) { %>
-<div class="relative flex items-center gap-3 p-3 rounded bg-ash">
-  <div class="w-14 overflow-hidden rounded flex-none"><%- photo(pick, { sizes: '56px', cls: 'shot' }) %></div>
-  <p class="flex-1 leading-snug"><span class="fine">Add to your order?</span><br><a class="font-bold after:absolute after:inset-0" href="/menu/<%= pick.slug %>" data-sheet><%= pick.name %></a> <span class="price"><%= money.format(pick.price_cents) %></span></p>
-  <%- icon('plus') %>
-</div>
-<% } %>
+<%# Sides, drinks and other extras. One tap when there is nothing to choose, otherwise the dish opens. Expects: back, uid %>
+<% if (extras.length) { %><section aria-labelledby="ex-<%= uid %>" class="my-4"><h2 class="text-[1.1rem] mb-2" id="ex-<%= uid %>">Add something?</h2><ul class="grid gap-2"><% extras.forEach(p => { const quick = oneTap(p); %>
+<li class="relative flex items-center gap-3 p-2 rounded bg-white border border-line"><div class="w-14 overflow-hidden rounded flex-none"><%- photo(p, { sizes: '56px', cls: 'shot' }) %></div>
+<p class="flex-1 leading-snug"><a class="font-bold <%= quick ? '' : 'after:absolute after:inset-0' %>" href="/menu/<%= p.slug %>" data-sheet><%= p.name %></a><br><span class="price"><%= money.format(p.price_cents) %></span></p>
+<% if (quick) { %><form method="post" action="/cart/add" data-swap><%- csrfField %><input type="hidden" name="return" value="<%= back %>"><input type="hidden" name="productId" value="<%= p.id %>"><input type="hidden" name="qty" value="1"><button class="btn-line" name="quick" value="1"><%- icon('plus', 18) %>Add<span class="sr-only"> <%= p.name %></span></button></form><% } else { %><span class="btn-line pointer-events-none" aria-hidden="true">Choose</span><% } %></li><% }) %></ul></section><% } %>

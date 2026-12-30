@@ -4,7 +4,7 @@ const settingsRepo = require('../repositories/settings');
 
 const NAV = [
   ['/admin', 'Today', 'clock', ['owner', 'kitchen']], ['/admin/cook-sheet', 'Cook sheet', 'pot', ['owner', 'kitchen']], ['/admin/orders', 'Orders', 'list', ['owner', 'kitchen']],
-  ['/admin/calendar', 'Calendar', 'calendar', ['owner']], ['/admin/stock', 'Portions', 'check', ['owner']], ['/admin/menu', 'Menu', 'bag', ['owner']], ['/admin/shopping', 'Shopping list', 'store', ['owner']],
+  ['/admin/weekly', 'Weekly orders', 'calendar', ['owner']], ['/admin/calendar', 'Calendar', 'calendar', ['owner']], ['/admin/stock', 'Portions', 'check', ['owner']], ['/admin/menu', 'Menu', 'bag', ['owner']], ['/admin/shopping', 'Shopping list', 'store', ['owner']],
   ['/admin/catering', 'Catering', 'user', ['owner']], ['/admin/delivery', 'Delivery', 'truck', ['owner', 'driver']], ['/admin/customers', 'Customers', 'phone', ['owner']], ['/admin/discounts', 'Discount codes', 'plus', ['owner']],
   ['/admin/reports', 'Reports', 'print', ['owner']], ['/admin/settings', 'Settings', 'menu', ['owner']]
 ];

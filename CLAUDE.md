@@ -6,7 +6,7 @@ The full brief is `docs/BRIEF.md`. It is the source of truth; read it before wor
 ## Current phase
 
 All phases are built. **Not deployed.** Never replace the live site without separate approval.
-Not yet tested: real Stripe (the user has no test keys for now; `tests/stripe.test.js` uses a stand-in library), real SMTP, a real Hostinger or cPanel account, screen readers.
+Not yet tested: real Stripe (the user has no test keys for now; `tests/stripe.test.js` uses a stand-in library), real SMTP, a real Hostinger or cPanel account, screen readers, real Uber Direct (`tests/extras.test.js` uses a stand-in).
 Hosting: the user chose cPanel. Staging is not set up yet.
 Findings, sitemap and conflicts: `docs/PHASE-0.md`. Open business facts: `OWNER-QUESTIONS.md`.
 
@@ -34,7 +34,9 @@ Node 20.9+, Express 4, EJS, compiled Tailwind 3, vanilla JS, CommonJS, MySQL 8 /
 - `services/notify.js`: each message has a dedupe key, so jobs and webhooks can repeat safely.
 - `public/js/site.js`: every form is a normal POST. The script swaps elements marked `data-live` instead of reloading.
 - `views/admin`, `middleware/admin.js`: roles are owner, kitchen, driver. Routes set access in `routes/admin.js`.
-- `config/couriers.js`: delivery partners, booked by hand. An order has a driver or a courier, never both. There is no partner API connection.
+- `config/couriers.js`: delivery partners, booked by hand. An order has a driver or a courier, never both. `services/couriers.js` books Uber Direct itself when `UBER_*` keys exist; the 5-minute job follows it. DoorDash is by hand.
+- `services/stock.js`: what a set of lines uses. A pack (`pack_items`) takes its own portions and those of each dish inside, copied to `order_item_parts`.
+- `services/weekly.js`: the hourly `reminders` job turns weekly orders into normal ones. No automatic card charge.
 - Mix-Up Box counts its own portions. It does not reduce the meats inside it.
 
 ## Rules
@@ -70,4 +72,4 @@ On char, use white or gold for small text; neither red nor smoke passes there.
 | `npm run demo` | **Deletes all orders** and adds made-up ones. Refuses in production |
 | `npm run screenshots` | Needs demo data, a running app and Playwright |
 
-Local `.env`: `DB_PASSWORD`, and `FAKE_PAYMENTS=1` for card payments without Stripe. Without SMTP, emails are saved to `storage/outbox`.
+Local `.env`: `DB_PASSWORD`, and `FAKE_PAYMENTS=1` for card payments without Stripe, `FAKE_COURIER=1` for Uber Direct without an account. Without SMTP, emails are saved to `storage/outbox`.

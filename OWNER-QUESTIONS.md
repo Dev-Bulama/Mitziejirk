@@ -46,6 +46,16 @@ Nothing here is treated as fact until she answers. "Until then" is what the site
 | # | Question | Until then |
 |---|---|---|
 | 25 | Own drivers, Uber Direct or DoorDash Drive? What do they quote from 20 Lockport Ave, and do they cover our areas? | Booked by hand; all are in the list. Delivery fees are still guesses, so check that they cover the courier |
+| 26 | Do you want an Uber Direct account? They approve it and give you three keys. What is the most you would pay for one courier? | Booking by the site is built but **off** without keys. Limit guessed at $15 |
+
+## Extras, packs and weekly orders
+
+| # | Question | Until then |
+|---|---|---|
+| 27 | Which add-ons, and what does each cost? On which dishes? | None on the site. No prices invented |
+| 28 | Which sides and drinks, and what do they cost? | Hidden until priced; checkout then offers them |
+| 29 | What goes in a family pack for four or six, and what does it cost? | None on the site |
+| 30 | Are weekly orders welcome, and how many days ahead should they be placed? | **On**, 3 days ahead. Only shows if e-Transfer or pay at pickup is on |
 
 ## Story and photos
 

@@ -78,8 +78,9 @@ async function account(req, res) {
   if (!req.session.customer) return res.page('account/sign-in', { title: T('Your account'), noindex: true, sent: req.query.sent === '1', error: null });
   const me = await customers.byId(req.session.customer.id);
   if (!me) { delete req.session.customer; return res.redirect('/account'); }
+  const weekly = await require('../services/weekly').list("customer_id=? AND status<>'stopped'", [me.id]);
   const [past, addresses] = await Promise.all([orderRepo.list("customer_id=? AND status<>'expired'", [me.id], 'ORDER BY created_at DESC LIMIT 30'), customers.addresses(me.id)]);
-  return res.page('account/index', { title: T('Your account'), noindex: true, me, past, addresses, LABEL: require('../services/orders').LABEL });
+  return res.page('account/index', { title: T('Your account'), noindex: true, me, past, weekly, addresses, LABEL: require('../services/orders').LABEL });
 }
 async function accountLink(req, res) {
   const email = text(req.body.email, 190).toLowerCase();
@@ -135,7 +136,7 @@ function sitemap(req, res) {
   const urls = [...STATIC, ...res.locals.menu.map((p) => `/menu/${p.slug}`)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${config.siteUrl}${u}</loc></url>`).join('')}</urlset>`);
 }
-const robots = (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /account\nDisallow: /catering/\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
+const robots = (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /weekly/\nDisallow: /account\nDisallow: /catering/\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
 function oldFood(req, res) {
   const slug = redirects[req.params.slug] || req.params.slug;
   res.redirect(301, res.locals.menu.some((p) => p.slug === slug) ? `/menu/${slug}` : '/menu');

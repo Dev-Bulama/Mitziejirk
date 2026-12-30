@@ -10,7 +10,8 @@ async function withItems(orders, conn) {
   const ids = orders.map((o) => o.id);
   const items = await query(`SELECT * FROM order_items WHERE order_id IN (${marks(ids)}) ORDER BY id`, ids, conn);
   const opts = items.length ? await query(`SELECT * FROM order_item_options WHERE order_item_id IN (${marks(items)}) ORDER BY id`, items.map((i) => i.id), conn) : [];
-  for (const i of items) i.options = opts.filter((o) => o.order_item_id === i.id);
+  const parts = items.length ? await query(`SELECT * FROM order_item_parts WHERE order_item_id IN (${marks(items)}) ORDER BY id`, items.map((i) => i.id), conn) : [];
+  for (const i of items) { i.options = opts.filter((o) => o.order_item_id === i.id); i.parts = parts.filter((p) => p.order_item_id === i.id); }
   for (const o of orders) o.items = items.filter((i) => i.order_id === o.id);
   return orders;
 }
@@ -38,9 +39,11 @@ const discount = async (code, now, conn, lock = '') => {
 async function cookSheet(date) {
   const orders = await list(`slot_date=? AND status IN ('confirmed','cooking','ready','out_for_delivery','completed')`, [date]);
   const dishes = new Map();
+  const dish = (name, productId) => { if (!dishes.has(name)) dishes.set(name, { name, productId, plates: 0, portions: 0, pack: false, rows: new Map(), notes: [] }); return dishes.get(name); };
   for (const o of orders) for (const i of o.items) {
-    if (!dishes.has(i.name)) dishes.set(i.name, { name: i.name, productId: i.product_id, plates: 0, portions: 0, rows: new Map(), notes: [] });
-    const d = dishes.get(i.name);
+    const d = dish(i.name, i.product_id);
+    if (i.parts.length) d.pack = true;
+    for (const p of i.parts) { const x = dish(p.name, p.product_id); x.plates += p.portions; x.portions += p.portions; const l = `for ${i.name}`; x.rows.set(l, (x.rows.get(l) || 0) + p.portions); }
     const label = [i.size_name, i.spice && i.spice[0].toUpperCase() + i.spice.slice(1), ...i.options.map((x) => x.name)].filter(Boolean).join(', ') || 'Regular';
     d.plates += i.qty; d.portions += i.portions;
     d.rows.set(label, (d.rows.get(label) || 0) + i.qty);
@@ -51,7 +54,7 @@ async function cookSheet(date) {
     const w = windows.get(o.slot_start) || { start: o.slot_start, end: o.slot_end, pickup: 0, delivery: 0 };
     w[o.fulfilment] += 1; windows.set(o.slot_start, w);
   }
-  return { date, orders: orders.length, plates: orders.reduce((n, o) => n + o.items.reduce((m, i) => m + i.qty, 0), 0), dishes: [...dishes.values()].map((d) => ({ ...d, rows: [...d.rows].map(([label, qty]) => ({ label, qty })) })).sort((a, b) => b.plates - a.plates), windows: [...windows.values()].sort((a, b) => a.start.localeCompare(b.start)) };
+  return { date, orders: orders.length, plates: orders.reduce((n, o) => n + o.items.reduce((m, i) => m + (i.parts.length ? i.parts.reduce((k, p) => k + p.portions, 0) : i.qty), 0), 0), dishes: [...dishes.values()].map((d) => ({ ...d, rows: [...d.rows].map(([label, qty]) => ({ label, qty })) })).sort((a, b) => b.plates - a.plates), windows: [...windows.values()].sort((a, b) => a.start.localeCompare(b.start)) };
 }
 
 module.exports = { LIVE, insert, byId, lockById, byToken, byPaymentRef, list, update, addHistory, history, refunds, dropHolds, discount, cookSheet, get };

@@ -39,6 +39,11 @@ module.exports = {
   hold_minutes: S('Payment', 'Minutes portions are held during card payment', 'int', 15, { min: 5, max: 60 }),
   etransfer_hold_minutes: S('Payment', 'Minutes to wait for an e-Transfer', 'int', 120, { placeholder: true, min: 15, max: 1440 }),
 
+  weekly_enabled: S('Weekly', 'Let customers repeat an order every week', 'bool', true, { placeholder: true, help: 'They pay by e-Transfer or at pickup, so one of those must be on. Cards are not charged by themselves.' }),
+  weekly_days_ahead: S('Weekly', 'Days ahead to place weekly orders', 'int', 3, { placeholder: true, min: 2, max: 10 }),
+  courier_auto: S('Couriers', 'Book an Uber Direct courier when you press Start cooking', 'bool', false, { help: 'Needs Uber Direct keys on the server. Each booking costs you money. It skips orders that are unpaid or already have a driver.' }),
+  courier_max: S('Couriers', 'Most to pay for one courier ($)', 'int', 15, { placeholder: true, min: 1, max: 200 }),
+
   cook_sheet_hour: S('Messages', 'Hour to email tomorrow\'s cook sheet (0-23)', 'int', 18, { min: 0, max: 23 }),
   sms_enabled: S('Messages', 'Send text messages', 'bool', false, { help: 'Needs a text message provider to be connected first.' }),
 

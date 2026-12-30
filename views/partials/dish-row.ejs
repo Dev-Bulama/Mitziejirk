@@ -6,6 +6,7 @@
     <h3><a href="/menu/<%= p.slug %>" data-sheet class="after:absolute after:inset-0"><%= p.name %></a></h3>
     <p class="fine leading-snug"><%= p.description %></p>
     <p class="flex flex-wrap items-baseline gap-x-2"><span class="price text-lg"><%= money.format(p.price_cents) %></span><% if (sale) { %><s class="fine"><%= money.format(p.compare_at_cents) %></s><% } %><% if (p.sizes.length > 1) { %><span class="fine"><%= p.sizes[1].name %> <%= money.format(p.price_cents + p.sizes[1].add_cents) %></span><% } %></p>
+    <% const paid = p.groups.filter(g => !g.min_select).flatMap(g => g.options).filter(x => x.add_cents).map(x => x.add_cents); if (paid.length) { %><p class="fine">Add-ons from <%= money.format(Math.min(...paid)) %></p><% } %>
     <%- include('left', { p }) %>
     <% if (off) { %><%- include('next-day', { p, back }) %><% } else { %><span class="btn-red mt-auto pointer-events-none" aria-hidden="true"><%- icon('plus', 18) %>Add</span><% } %>
   </div>

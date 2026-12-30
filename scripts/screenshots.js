@@ -28,8 +28,8 @@ const pool = async (jobs, n = 4) => { const q = [...jobs]; await Promise.all(Arr
   const context = async (w, extra) => { const c = await browser.newContext({ viewport: { width: w, height: w < 500 ? 844 : 1000 }, ...extra }); c.setDefaultTimeout(8000); c.on('page', (p) => p.on('pageerror', (e) => problems.push(`script error: ${e.message}`))); return c; };
   const pages = async (phase, list, w, c) => pool(Object.entries(list).map(([name, url]) => async () => { const p = await c.newPage(); await p.goto(base + url); await shoot(p, phase, name, w); await p.close(); }));
 
-  const customer = { home: '/', menu: '/menu', dish: '/menu/jerk-chicken', cart: '/cart', delivery: '/delivery', catering: '/catering', 'our-story': '/our-story', gallery: '/gallery', faq: '/faq', contact: '/contact', track: '/track', account: '/account', privacy: '/privacy', terms: '/terms', refunds: '/refunds', allergens: '/allergens', accessibility: '/accessibility', cookies: '/cookies', 'not-found': '/nothing-here' };
-  const admin = { today: '/admin', 'cook-sheet': '/admin/cook-sheet', orders: '/admin/orders', 'phone-order': '/admin/orders/new', calendar: '/admin/calendar', portions: '/admin/stock', menu: '/admin/menu', dish: '/admin/menu/3', shopping: '/admin/shopping', catering: '/admin/catering', delivery: '/admin/delivery', customers: '/admin/customers', discounts: '/admin/discounts', reports: '/admin/reports', settings: '/admin/settings' };
+  const customer = { home: '/', menu: '/menu', dish: '/menu/jerk-chicken', 'dish-pack': '/menu/demo-family-pack', cart: '/cart', delivery: '/delivery', catering: '/catering', 'our-story': '/our-story', gallery: '/gallery', faq: '/faq', contact: '/contact', track: '/track', account: '/account', privacy: '/privacy', terms: '/terms', refunds: '/refunds', allergens: '/allergens', accessibility: '/accessibility', cookies: '/cookies', 'not-found': '/nothing-here' };
+  const admin = { today: '/admin', 'cook-sheet': '/admin/cook-sheet', orders: '/admin/orders', 'phone-order': '/admin/orders/new', calendar: '/admin/calendar', portions: '/admin/stock', menu: '/admin/menu', dish: '/admin/menu/3', shopping: '/admin/shopping', weekly: '/admin/weekly', 'dish-pack': '/admin/menu/PACK', catering: '/admin/catering', delivery: '/admin/delivery', customers: '/admin/customers', discounts: '/admin/discounts', reports: '/admin/reports', settings: '/admin/settings' };
 
   const pickTime = async (p) => p.selectOption('#start-c', await p.$eval('#start-c', (el) => [...el.options].find((o) => o.value && !o.disabled).value));
   async function states(w) {
@@ -49,6 +49,7 @@ const pool = async (jobs, n = 4) => { const q = [...jobs]; await Promise.all(Arr
     await p.goto(`${base}/checkout`); await pickTime(p); await p.waitForTimeout(500);
     await p.fill('#name', 'Test Person'); await p.fill('#phone', '416 555 0100'); await p.fill('#email', 'test@example.com');
     await p.check('input[name=payment][value=card]'); await p.click('#pay-button'); await p.waitForURL('**/order/*'); await p.click('text=Complete test payment'); await p.waitForTimeout(600); await s('order-confirmed');
+    await p.click('summary:has-text("every week")'); await p.click('button:has-text("Make it weekly")'); await p.waitForURL('**/weekly/*'); await s('weekly-order');
     await p.goto(`${base}/catering`); await p.click('button:has-text("Send catering")'); await p.waitForSelector('[data-error-summary]'); await s('catering-errors');
     await p.goto(`${base}/delivery?postal=K1A0B1`); await s('delivery-too-far');
     await c.close();
@@ -57,7 +58,7 @@ const pool = async (jobs, n = 4) => { const q = [...jobs]; await Promise.all(Arr
     const c = await context(w); const p = await c.newPage();
     await p.goto(`${base}/admin/login`); await shoot(p, 'phase-3-admin', 'sign-in', w);
     await p.fill('#email', 'owner@example.com'); await p.fill('#password', 'demo password only'); await p.click('button:has-text("Sign in")'); await p.waitForURL('**/admin');
-    const order = await p.getAttribute('article a', 'href'); await p.goto(`${base}/admin/delivery`); const delivery = await p.locator('ol a[href^="/admin/orders/"]').first().getAttribute('href', { timeout: 2000 }).catch(() => null);
+    const order = await p.getAttribute('article a', 'href'); await p.goto(`${base}/admin/menu`); admin['dish-pack'] = await p.locator('a[href^="/admin/menu/"]:has-text("Demo family pack")').first().getAttribute('href'); await p.goto(`${base}/admin/delivery`); const delivery = await p.locator('ol a[href^="/admin/orders/"]').first().getAttribute('href', { timeout: 2000 }).catch(() => null);
     await pages('phase-3-admin', { ...admin, order, ...(delivery ? { 'order-courier': delivery } : {}) }, w, c); await c.close();
   }
   const want = (n) => !only || only === n;
