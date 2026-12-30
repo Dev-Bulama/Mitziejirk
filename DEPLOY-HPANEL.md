@@ -11,6 +11,8 @@ Not yet tried on a real Hostinger account. Menu names may differ a little from w
 - **A mailbox** such as `info@mitziesjerkkitchen.ca`, with its SMTP details (hPanel > Emails).
 - **Stripe keys.** Test keys for staging, live keys for the real site.
 
+**No Stripe yet?** The site can open without it. Leave the three `STRIPE_` values empty and skip step 5: the card choice is then hidden. In Settings, save the e-Transfer email, and turn on Pay at pickup if you want it. Until one of these is set, checkout asks people to call. You can add Stripe later without changing the site's code, but do the card checks in step 8 with test keys first.
+
 ## 1. Database
 
 1. hPanel > Databases > create a MySQL database. Note its name, user and password.
@@ -101,8 +103,8 @@ hPanel > Security > SSL: install the free certificate and force HTTPS. Sign-in a
 ## 8. Check staging
 
 - [ ] `/healthz` says `ok`
-- [ ] Place a card order with Stripe's test card `4242 4242 4242 4242`. The page says confirmed, both emails arrive, and it shows in `/admin`
-- [ ] Cancel it. Stripe shows the refund
+- [ ] With Stripe only: place a card order with Stripe's test card `4242 4242 4242 4242`. The page says confirmed, both emails arrive, and it shows in `/admin`
+- [ ] With Stripe only: cancel it. Stripe shows the refund
 - [ ] Place an e-Transfer order, then press **Money arrived**
 - [ ] Upload a dish photo, redeploy, and check that it is still there
 - [ ] `/food/oxtail/` goes to `/menu/oxtail`
@@ -114,7 +116,7 @@ hPanel > Security > SSL: install the free certificate and force HTTPS. Sign-in a
 2. Make a **new, empty** database for the live site, so test orders stay behind. Repeat step 4 on it.
 3. Point the domain at the Node.js app, with these changes: `SITE_URL=https://mitziesjerkkitchen.ca`, no `STAGING`, live Stripe keys, a new live webhook, and new secrets.
 4. Move the cron jobs to the live address.
-5. Repeat step 8 with one small real card order, then refund it.
+5. Repeat step 8 with one small real order, then refund it.
 6. Google Search Console: submit `https://mitziesjerkkitchen.ca/sitemap.xml`.
 
 ## Backups

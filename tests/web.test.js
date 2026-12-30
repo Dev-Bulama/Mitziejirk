@@ -174,3 +174,12 @@ test('old addresses redirect, unknown ones are a proper 404, and headers are set
   assert.match(r.headers.get('content-security-policy'), /script-src 'self' https:\/\/js\.stripe\.com/); assert.equal(r.headers.get('x-powered-by'), null);
   assert.equal(new Set((await c.get('/sitemap.xml')).text.match(/<loc>[^<]+/g)).size > 10, true);
 });
+
+test('the owner is warned when customers have no way to pay', async () => {
+  const settings = require('../repositories/settings'); const owner = await login('owner@example.com'); const old = await settings.all();
+  assert.doesNotMatch((await owner.get('/admin')).text, /cannot pay for every order/);
+  try {
+    await settings.set('pay_card', false); await settings.set('pay_etransfer', false); await settings.set('pay_pickup', false);
+    assert.match((await owner.get('/admin')).text, /cannot pay for every order/);
+  } finally { for (const k of ['pay_card', 'pay_etransfer', 'pay_pickup']) await settings.set(k, old[k]); }
+});

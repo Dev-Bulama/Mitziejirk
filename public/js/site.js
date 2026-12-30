@@ -27,20 +27,32 @@
     announce([toast && toast.textContent, ...errors].filter(Boolean).join(' ') || 'Updated.');
   }
 
+  // The server may have saved the change before the signal dropped, so never send it again by ourselves.
+  function lostConnection() {
+    const open = $('dialog[open]'); if (open) open.close();
+    const p = document.createElement('p'); p.className = 'toast toast-stay'; p.dataset.toast = '';
+    const a = document.createElement('a'); a.href = location.href; a.className = 'underline font-bold'; a.textContent = 'Reload the page';
+    p.append('We lost the connection. ', a, ' and check your order before you try again.');
+    $('#live-flash').replaceChildren(p); a.focus({ preventScroll: true }); announce(p.textContent);
+  }
+
   async function send(form, submitter) {
     const data = new URLSearchParams(new FormData(form, submitter));
     const areas = $$('[data-live]');
+    let answered = false;
     areas.forEach((el) => el.classList.add('busy'));
     try {
       const get = form.method === 'get';
       const url = form.action + (get ? `?${data}` : '');
       const res = await fetch(url, get ? {} : { method: 'POST', body: data });
+      answered = true;
       const doc = parse(await res.text());
       if (res.status >= 400 && res.status !== 422) throw new Error('bad');
       if (get) history.replaceState(null, '', url);
       return { res, doc };
     } catch {
-      form.submit(); // fall back to a normal page load
+      if (answered || form.method === 'get') form.submit(); // the server refused it: a normal page load shows why
+      else lostConnection();
       return null;
     } finally { areas.forEach((el) => el.classList.remove('busy')); }
   }

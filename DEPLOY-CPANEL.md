@@ -63,7 +63,7 @@ Press **Restart**.
 
 ## 5. Stripe webhook
 
-As in [DEPLOY-HPANEL.md, step 5](DEPLOY-HPANEL.md#5-stripe-webhook). If Stripe reports a 403 or 406, ask the host to exclude `/webhooks/stripe` from ModSecurity.
+Skip this if there is no Stripe account yet; see "No Stripe yet?" in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#before-you-start). Otherwise, as in [DEPLOY-HPANEL.md, step 5](DEPLOY-HPANEL.md#5-stripe-webhook). If Stripe reports a 403 or 406, ask the host to exclude `/webhooks/stripe` from ModSecurity.
 
 ## 6. Scheduled jobs
 

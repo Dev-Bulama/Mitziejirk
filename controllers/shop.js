@@ -126,7 +126,7 @@ async function checkoutForm(req, res, { values = null, errors = {}, status = 200
     const me = await customers.byId(req.session.customer.id);
     if (me) { saved = await customers.addresses(me.id); if (!values) { const [ad] = saved; values = { name: me.name, email: me.email, phone: me.phone, ...(ad ? { line1: ad.line1, unit: ad.unit, buzzer: ad.buzzer, city: ad.city, notes: ad.driver_notes } : {}) }; } }
   }
-  res.status(status).page('pages/checkout', { title: "Checkout | Mitzie's Jerk Kitchen", noindex: true, values: values || {}, errors, saved, stripeKey: payments.isFake() ? '' : config.stripe.publishableKey, fakePay: payments.isFake() });
+  res.status(status).page('pages/checkout', { title: "Checkout | Mitzie's Jerk Kitchen", noindex: true, values: values || {}, errors, saved, stripeKey: !payments.isFake() && payments.methods(res.locals.s, req.shop.raw.method).includes('card') ? config.stripe.publishableKey : '', fakePay: payments.isFake() });
 }
 async function checkoutPage(req, res) {
   if (!res.locals.cart.lines.length && !res.locals.cart.gone.length) return res.redirect('/cart');
@@ -155,6 +155,8 @@ async function checkout(req, res) {
     if (!postal.normalise(c.postal)) errors.postal = 'Enter a postal code like M8Z 2R7.';
   }
   if (!v.payment) errors.payment = 'Choose how to pay.';
+  // The card form needs JavaScript, which always asks for JSON. Without it, an order would hold food nobody can pay for.
+  if (v.payment === 'card' && !payments.isFake() && !wantsJson(req)) errors.payment = 'The card form did not load, and you have not been charged. Reload the page, choose another way to pay, or call us.';
   if (view.problems.length || view.gone.length) errors.items = 'Some dishes in your order are not available that day. Change or remove them first.';
   const reject = async (errs) => {
     if (wantsJson(req)) return res.status(422).json({ errors: errs });

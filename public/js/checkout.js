@@ -52,7 +52,8 @@
     if (!key || method() !== 'card') return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (!stripe || btn().disabled) return;
+    if (btn().disabled) return;
+    if (!stripe) { showErrors({ payment: 'The card form is still loading or could not load. Wait a moment and try again, or call us to order.' }); return; }
     btn().disabled = true;
     const stop = (errors) => { showErrors(errors); btn().disabled = false; label(); };
     try {

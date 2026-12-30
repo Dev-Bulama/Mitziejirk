@@ -6,7 +6,7 @@ The full brief is `docs/BRIEF.md`. It is the source of truth; read it before wor
 ## Current phase
 
 All phases are built. **Not deployed.** Never replace the live site without separate approval.
-Not yet tested: real Stripe (test keys needed), real SMTP, a real Hostinger or cPanel account, screen readers.
+Not yet tested: real Stripe (the user has no test keys for now; `tests/stripe.test.js` uses a stand-in library), real SMTP, a real Hostinger or cPanel account, screen readers.
 Findings, sitemap and conflicts: `docs/PHASE-0.md`. Open business facts: `OWNER-QUESTIONS.md`.
 
 ## How to work

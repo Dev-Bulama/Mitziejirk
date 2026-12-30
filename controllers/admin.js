@@ -8,12 +8,12 @@ const customersRepo = require('../repositories/customers');
 const settingsRepo = require('../repositories/settings');
 const defaults = require('../config/defaults');
 const orders = require('../services/orders');
+const payments = require('../services/payments');
 const catering = require('../services/catering');
 const availability = require('../services/availability');
 const sched = require('../services/scheduling');
 const money = require('../services/money');
 const uploads = require('../services/uploads');
-const payments = require('../services/payments');
 const { text, list, isEmail, isPhone } = require('./shop');
 const { homeFor } = require('../middleware/admin');
 
@@ -55,7 +55,8 @@ async function poll(req, res) { const r = await repo.latest(Number(req.query.sin
 async function todayPage(req, res) {
   const date = dateOr(req.query.date, today());
   const [rows, todo, tomorrow] = await Promise.all([orderRepo.list("slot_date=? AND status IN ('confirmed','cooking','ready','out_for_delivery','completed')", [date]), repo.todo(), orderRepo.cookSheet(sched.addDays(date, 1))]);
-  page(res, 'today', 'Today', { date, isToday: date === today(), rows, todo, tomorrow, next: orders.nextStatus });
+  const s = await settingsRepo.all();
+  page(res, 'today', 'Today', { noPayment: ['pickup', 'delivery'].some((m) => !payments.methods(s, m).length), date, isToday: date === today(), rows, todo, tomorrow, next: orders.nextStatus });
 }
 async function cookSheet(req, res) {
   const date = dateOr(req.query.date, sched.addDays(today(), 1));
