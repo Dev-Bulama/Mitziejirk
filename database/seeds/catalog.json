@@ -1,0 +1,27 @@
+{
+  "categories": [["jerk","Jerk"],["stews-curries","Stews & Curries"],["fried-bbq","Fried & BBQ"],["roti","Roti"],["soup","Soup"],["sides-drinks","Sides & drinks"],["boxes","Boxes"]],
+  "products": [
+    {"slug":"jerk-chicken","name":"Jerk Chicken","cat":"jerk","price":1499,"large":300,"spice":1,"featured":1,"popular":1,"img":1,"desc":"Grilled chicken marinated in jerk seasoning. Choose mild or spicy.","alt":"Dark, glazed jerk chicken pieces beside rice and beans on a white plate"},
+    {"slug":"jerk-pork","name":"Jerk Pork","cat":"jerk","price":1499,"large":300,"spice":1,"popular":1,"img":1,"desc":"Slow-cooked pork with jerk spices, chopped. Choose mild or spicy.","alt":"Chopped, charred jerk pork beside rice and beans on a white plate"},
+    {"slug":"oxtail","name":"Oxtail","cat":"stews-curries","price":2099,"large":450,"popular":1,"img":1,"desc":"Oxtail stewed with butter beans.","alt":"Stewed oxtail with butter beans beside rice and beans"},
+    {"slug":"curry-goat","name":"Curry Goat","cat":"stews-curries","price":1899,"large":350,"popular":1,"img":1,"desc":"Goat in a thick curry gravy.","alt":"Curry goat in a thick gravy with rice and beans on a white plate"},
+    {"slug":"curry-chicken","name":"Curry Chicken","cat":"stews-curries","price":1499,"large":300,"img":1,"desc":"Chicken in curry gravy with potato.","alt":"Curry chicken with potato and red pepper beside rice and beans"},
+    {"slug":"fried-chicken","name":"Fried Chicken","cat":"fried-bbq","price":1499,"large":300,"img":1,"desc":"Seasoned chicken, fried until golden.","alt":"Four golden fried chicken pieces beside rice and beans"},
+    {"slug":"bbq-chicken","name":"BBQ Chicken","cat":"fried-bbq","price":1499,"large":300,"img":1,"desc":"Chicken pieces in a dark, sticky barbecue sauce.","alt":"Chicken pieces in dark barbecue sauce on top of rice and beans"},
+    {"slug":"jerk-chicken-roti","name":"Jerk Chicken Roti","cat":"roti","price":1500,"spice":1,"popular":1,"img":1,"desc":"Jerk chicken wrapped in roti. Choose mild or spicy.","alt":"Roti cut in half and filled with shredded jerk chicken"},
+    {"slug":"curry-chicken-roti","name":"Curry Chicken Roti","cat":"roti","price":1500,"img":1,"desc":"Curry chicken and potato wrapped in roti.","alt":"Roti cut in half and filled with curry chicken and potato"},
+    {"slug":"chicken-soup","name":"Chicken Soup","cat":"soup","price":850,"large":199,"popular":1,"img":1,"desc":"A thick chicken soup with dumplings.","alt":"Bowl of golden chicken soup with dumplings, thyme and a whole red pepper"},
+    {"slug":"jerk-fish","name":"Jerk Fish","cat":"jerk","spice":1,"hidden":1},
+    {"slug":"wings-platters","name":"Wings & Platters","cat":"fried-bbq","hidden":1},
+    {"slug":"rice-peas","name":"Rice & Peas","cat":"sides-drinks","hidden":1},
+    {"slug":"festival","name":"Festival","cat":"sides-drinks","hidden":1},
+    {"slug":"fried-plantain","name":"Fried Plantain","cat":"sides-drinks","hidden":1},
+    {"slug":"coffee","name":"Coffee","cat":"sides-drinks","hidden":1},
+    {"slug":"juice","name":"Juice","cat":"sides-drinks","hidden":1},
+    {"slug":"breakfast","name":"Breakfast","cat":"sides-drinks","hidden":1},
+    {"slug":"mix-up-box","name":"Mix-Up Box","cat":"boxes","hidden":1,"group":"Choose your meats"}
+  ],
+  "groups": [{"name":"Choose your meats","min":2,"max":3,"options":["Jerk Chicken","Jerk Pork","Oxtail","Curry Goat","Curry Chicken"]}],
+  "hours": [[0,0,null,null,0,0],[1,1,"12:00","19:00",1,1],[2,1,"12:00","19:00",1,1],[3,1,"12:00","19:00",1,1],[4,1,"12:00","19:00",1,1],[5,1,"12:00","19:00",1,1],[6,1,"13:00","17:00",1,0]],
+  "zones": [["Nearby","M8V M8W M8X M8Y M8Z",500,3000],["Wider Etobicoke","M9A M9B M9C M9P M9R M9V M9W",800,4000]]
+}

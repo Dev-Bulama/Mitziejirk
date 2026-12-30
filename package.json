@@ -1,0 +1,48 @@
+{
+  "name": "mitziejirk",
+  "version": "1.0.0",
+  "description": "Pre-order website for Mitzie's Jerk Kitchen",
+  "main": "app.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "css": "tailwindcss -i src/css/app.css -o public/css/app.css --minify",
+    "images": "node scripts/images.js",
+    "migrate": "node scripts/migrate.js",
+    "seed": "node scripts/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dev-Bulama/Mitziejirk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Dev-Bulama/Mitziejirk/issues"
+  },
+  "homepage": "https://github.com/Dev-Bulama/Mitziejirk#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.1",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^11.4.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.4.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.2",
+    "tailwindcss": "^3.4.19"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}
