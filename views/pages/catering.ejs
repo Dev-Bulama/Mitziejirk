@@ -1,0 +1,24 @@
+<div class="wrap py-8 md:py-16 grid gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-20 items-start">
+  <div class="lg:sticky lg:top-8">
+    <h1>Food for your event</h1><div class="chalk w-44 mt-4" aria-hidden="true"></div>
+    <p class="mt-5 md:text-xl">Tell us the date, how many people and what they like. We reply with a price and a link to pay the deposit.</p>
+    <ul class="mt-6 grid gap-3"><% [`At least ${s.catering_lead_hours} hours ahead. ${s.catering_lead_hours + 24} hours is better.`, 'Pickup, or delivery if we can reach you.', 'Nothing is booked until you accept the price.'].forEach(t => { %><li class="flex gap-3"><span class="text-red-deep mt-1"><%- icon('check') %></span><span><%= t %></span></li><% }) %></ul>
+    <p class="mt-6">Rather talk? Call <a class="link font-bold" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a>.</p>
+    <% const ph = menu.find(p => p.slug === 'bbq-chicken'); if (ph) { %><div class="hidden lg:block overflow-hidden rounded mt-8 max-w-[340px]"><%- photo(ph, { sizes: '340px', cls: 'shot' }) %></div><% } %>
+  </div>
+  <form method="post" action="/catering" class="grid gap-5 bg-ash rounded p-4 md:p-8" novalidate data-once><%- csrfField %>
+    <%- include('../partials/errors') %>
+    <h2 class="text-[1.5rem]">Your event</h2>
+    <%- include('../partials/f', { k: 'event_type', label: 'What is the event?', options: events }) %>
+    <div class="grid gap-5 sm:grid-cols-3"><%- include('../partials/f', { k: 'event_date', label: 'Date', type: 'date', attrs: `min="${minDate}"` }) %><%- include('../partials/f', { k: 'event_time', label: 'Time', type: 'time', optional: true }) %><%- include('../partials/f', { k: 'guests', label: 'Guests', type: 'number', attrs: 'min="1" inputmode="numeric"' }) %></div>
+    <fieldset><legend class="label">Dishes you would like <span class="fine font-normal">(optional)</span></legend><div class="grid gap-x-4 sm:grid-cols-2"><% const picked = String(values.dishes || '').split(', '); menu.forEach(p => { %><label class="check"><input type="checkbox" name="dishes" value="<%= p.name %>" <%= picked.includes(p.name) ? 'checked' : '' %>><%= p.name %></label><% }) %></div></fieldset>
+    <%- include('../partials/f', { k: 'budget', label: 'Budget', options: budgets, optional: true }) %>
+    <fieldset><legend class="label">Pickup or delivery?</legend><div class="grid grid-cols-2 gap-2"><% [['pickup', 'Pickup'], ['delivery', 'Delivery']].forEach(([k, l]) => { %><label class="choice"><input type="radio" name="fulfilment" value="<%= k %>" <%= (values.fulfilment || 'pickup') === k ? 'checked' : '' %>><%= l %></label><% }) %></div></fieldset>
+    <%- include('../partials/f', { k: 'postal_code', label: 'Delivery postal code', optional: true, hint: 'Only needed for delivery.', attrs: 'maxlength="7" autocomplete="postal-code" autocapitalize="characters"' }) %>
+    <%- include('../partials/f', { k: 'notes', label: 'Anything else we should know?', area: true, optional: true, attrs: 'maxlength="1000"' }) %>
+    <h2 class="text-[1.5rem] mt-3">Your details</h2>
+    <%- include('../partials/f', { k: 'name', label: 'Name', attrs: 'autocomplete="name"' }) %>
+    <div class="grid gap-5 sm:grid-cols-2"><%- include('../partials/f', { k: 'phone', label: 'Phone', type: 'tel', attrs: 'autocomplete="tel"' }) %><%- include('../partials/f', { k: 'email', label: 'Email', type: 'email', attrs: 'autocomplete="email"' }) %></div>
+    <button class="btn-red">Send catering request</button>
+  </form>
+</div>

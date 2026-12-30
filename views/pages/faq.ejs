@@ -1,0 +1,2 @@
+<div class="wrap max-w-[860px] py-8 md:py-16"><h1>Questions</h1><div class="mt-8 border-b border-line"><% faqs(s, sched, money).forEach(([q, ans], i) => { %><details class="qa" <%= i ? '' : 'open' %>><summary><%= q %><%- icon('plus') %></summary><p class="pb-5 max-w-[65ch]"><%= ans %></p></details><% }) %></div>
+<p class="mt-8">Something else? Call <a class="link font-bold" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a> or <a class="link font-bold" href="/contact">send a message</a>.</p></div>

@@ -1,0 +1,4 @@
+<div class="wrap max-w-[620px] py-8 md:py-16"><h1 class="text-[2.2rem] md:text-[3rem]">Your account</h1>
+<% if (sent) { %><div class="notice notice-good mt-6" role="status"><%- icon('mail') %><p><strong>Check your email.</strong> If the address is right, a sign-in link is on its way. It works once, for 30 minutes.</p></div><% } else { %>
+<p class="mt-3">See past orders, order them again and save addresses. No password: we email you a link. You never need an account to order.</p>
+<form method="post" action="/account" class="grid gap-5 mt-6" novalidate><%- csrfField %><% if (error) { %><p class="notice notice-error" role="alert"><%- icon('alert') %><span><%= error %></span></p><% } %><div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div><button class="btn-red">Email me a sign-in link</button></form><% } %></div>

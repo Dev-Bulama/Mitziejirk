@@ -1,0 +1,13 @@
+<%# Expects: back, uid %>
+<% if (!cart.lines.length && !cart.gone.length) { %>
+  <p class="text-lg">Nothing here yet.<% if (day) { %> See what we are cooking on <%= sched.name.short(day.date) %>.<% } %></p>
+  <a class="btn-red mt-4" href="/menu">See the menu</a>
+<% } else { %>
+  <% if (day) { %><p class="flex flex-wrap items-center justify-between gap-2 p-3 rounded bg-ash"><span class="font-bold"><%= sched.name.short(day.date) %><%= cart.window ? `, ${cart.window.label}` : '' %>, <%= cart.method %></span><a class="link font-bold min-h-touch inline-flex items-center" href="/#when" data-open="when-sheet">Change</a></p><% } %>
+  <%- include('cart-lines', { back, uid }) %>
+  <%- include('suggest', { back }) %>
+  <div class="mt-5"><%- include('totals') %></div>
+  <% if (cart.shortOfMinimum) { %><p class="notice mt-4"><%- icon('truck') %>Add <%= money.format(cart.shortOfMinimum) %> more food for delivery to <%= cart.zone.name %>.</p><% } %>
+  <a class="btn-red w-full mt-5" href="/checkout">Go to checkout</a>
+  <a class="btn w-full mt-1 link" href="/menu">Add more food</a>
+<% } %>

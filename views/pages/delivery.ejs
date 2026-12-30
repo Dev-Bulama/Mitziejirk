@@ -1,0 +1,15 @@
+<% const live = zones.filter(z => z.is_active); const days = a.hours.filter(h => h.is_open && h.delivery).map(h => ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][h.weekday]); const addr = `${s.street}, ${s.city}, ${s.province} ${s.postal_code}`; %>
+<div class="wrap py-8 md:py-16">
+  <h1>Delivery and pickup</h1>
+  <div class="grid gap-10 lg:grid-cols-2 lg:gap-16 mt-8 items-start">
+    <section class="bg-red-deep text-white on-red rounded p-5 md:p-8" aria-labelledby="chk"><h2 id="chk" class="text-[1.7rem]">Do we deliver to you?</h2>
+      <form method="get" action="/delivery" class="mt-4"><label class="block font-bold mb-1" for="pc">Your postal code</label><div class="flex gap-2"><input class="input !border-white" id="pc" name="postal" value="<%= code || typed %>" placeholder="M8Z 2R7" autocomplete="postal-code" autocapitalize="characters" maxlength="7" required><button class="btn-white">Check</button></div></form>
+      <div role="status" class="mt-4 text-lg"><% if (zone) { %><p class="font-bold">Yes. We deliver to <%= code %>.</p><p><%= money.format(zone.fee_cents) %> fee, <%= money.format(zone.min_cents) %> minimum.</p><a class="btn-white mt-3" href="/menu">See the menu</a>
+      <% } else if (code) { %><p class="font-bold">Not yet for <%= code %>.</p><p>You can still pick up for free, or ask us for a catering quote.</p><div class="flex flex-wrap gap-2 mt-3"><a class="btn-white" href="/menu">Order for pickup</a><a class="btn-white" href="/catering">Ask about catering</a></div>
+      <% } else if (typed) { %><p class="font-bold">That postal code does not look right.</p><p>It should look like M8Z 2R7.</p><% } %></div></section>
+    <section aria-labelledby="pu"><h2 id="pu" class="text-[1.7rem]">Pick up for free</h2><p class="mt-3 text-xl font-bold"><%= addr %></p><p class="mt-2">Come in the hour you chose and give your name or order number.</p><a class="btn-line mt-4" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(addr) %>" rel="noopener"><%- icon('pin') %>Open in Google Maps</a><h3 class="mt-8 mb-2">Hours</h3><%- include('../partials/hours') %></section>
+  </div>
+  <section class="mt-14" aria-labelledby="zn"><h2 id="zn" class="text-[1.7rem]">Delivery areas</h2>
+    <% if (live.length && days.length) { %><p class="mt-2">We deliver on <%= new Intl.ListFormat('en-CA').format(days) %>.</p>
+    <div class="overflow-x-auto mt-4"><table class="table"><thead><tr><th scope="col">Area</th><th scope="col">Postal codes starting with</th><th scope="col">Fee</th><th scope="col">Minimum</th></tr></thead><tbody><% live.forEach(z => { %><tr><td class="font-bold"><%= z.name %></td><td><%= z.prefixes.split(/[\s,]+/).join(', ') %></td><td class="price"><%= money.format(z.fee_cents) %></td><td class="price"><%= money.format(z.min_cents) %></td></tr><% }) %></tbody></table></div><% } else { %><p class="mt-2">We are not delivering right now. Pickup is open.</p><% } %></section>
+</div>

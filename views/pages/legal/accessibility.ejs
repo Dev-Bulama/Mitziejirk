@@ -1,0 +1,4 @@
+<div class="wrap py-8 md:py-16"><div class="prose-page"><h1 class="text-[2.2rem] md:text-[3rem] mb-5"><%= heading %></h1><% if (!s.legal_reviewed) { %><p class="notice"><strong>Draft.</strong> This page is waiting for the owner's review.</p><% } %>
+<p>We want everyone to be able to order. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.</p>
+<h2>What we do</h2><ul><li>Everything works with a keyboard.</li><li>Text has strong contrast, and status never depends on colour alone.</li><li>Buttons are large enough to tap.</li><li>Changes to your order are announced to screen readers.</li></ul>
+<h2>Need help?</h2><p>You can always order by phone. Tell us about anything that does not work for you: <a href="tel:<%= s.phone.replace(/[^+\d]/g, "") %>"><%= s.phone %></a> or <a href="mailto:<%= s.email %>"><%= s.email %></a>.</p></div></div>

@@ -1,0 +1,12 @@
+<% const addr = `${s.street}, ${s.city}, ${s.province} ${s.postal_code}`; %>
+<div class="wrap py-8 md:py-16 grid gap-10 lg:grid-cols-2 lg:gap-20 items-start">
+  <div><h1>Talk to us</h1><p class="mt-4 md:text-xl">For anything about an order, calling is fastest.</p>
+    <p class="mt-6"><a class="btn-red text-xl" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%- icon('phone') %><%= s.phone %></a></p>
+    <p class="mt-4"><a class="link font-bold inline-flex items-center min-h-touch" href="mailto:<%= s.email %>"><%= s.email %></a></p>
+    <h2 class="text-[1.4rem] mt-8 mb-2">Find us</h2><p><%= addr %></p><a class="link font-bold inline-flex items-center min-h-touch" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(addr) %>" rel="noopener">Open in Google Maps</a>
+    <h2 class="text-[1.4rem] mt-6 mb-2">Hours</h2><%- include('../partials/hours') %></div>
+  <% if (sent) { %><div class="notice notice-good" role="status"><%- icon('check') %><p><strong>Thank you. Your message is on its way.</strong> We will reply by email.</p></div><% } else { %>
+  <form method="post" action="/contact" class="grid gap-5 bg-ash rounded p-4 md:p-8" novalidate data-once><%- csrfField %><%- include('../partials/errors') %><h2 class="text-[1.5rem]">Send a message</h2>
+    <%- include('../partials/f', { k: 'name', label: 'Name', attrs: 'autocomplete="name"' }) %><%- include('../partials/f', { k: 'email', label: 'Email', type: 'email', attrs: 'autocomplete="email"' }) %><%- include('../partials/f', { k: 'message', label: 'Message', area: true, attrs: 'maxlength="2000"' }) %>
+    <div class="hidden" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div><button class="btn-red">Send message</button></form><% } %>
+</div>

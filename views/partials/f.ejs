@@ -1,0 +1,7 @@
+<%# One labelled field. Expects: k, label; optional type, attrs, hint, optional, options, area %>
+<% const er = errors[k]; const val = values[k] === undefined || Number.isNaN(values[k]) ? '' : values[k]; const a11y = [er && `e-${k}`, locals.hint && `h-${k}`].filter(Boolean).join(' '); const at = `id="${k}" name="${k}" ${er ? 'aria-invalid="true"' : ''} ${a11y ? `aria-describedby="${a11y}"` : ''} ${locals.optional ? '' : 'required'} ${locals.attrs || ''}`; %>
+<div class="field"><label for="<%= k %>"><%= label %><% if (locals.optional) { %> <span class="fine font-normal">(optional)</span><% } %></label>
+<% if (locals.options) { %><select <%- at %>><option value="">Choose one</option><% options.forEach(o => { %><option <%= String(val) === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
+<% } else if (locals.area) { %><textarea rows="4" <%- at %>><%= val %></textarea>
+<% } else { %><input type="<%= locals.type || 'text' %>" value="<%= val %>" <%- at %>><% } %>
+<% if (locals.hint) { %><p class="hint" id="h-<%= k %>"><%= hint %></p><% } %><% if (er) { %><p class="error" id="e-<%= k %>"><%- icon('alert', 18) %><%= er %></p><% } %></div>

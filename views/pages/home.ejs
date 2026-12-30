@@ -1,0 +1,89 @@
+<div id="live-home" data-live>
+<section class="wrap md:pt-12 pb-10 grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:gap-14 items-start">
+  <div class="min-w-0">
+    <h1>Pick your day.<br><span class="text-red">We cook</span> for it.</h1>
+    <p class="mt-3 md:mt-5 md:text-xl max-w-[46ch]">Jamaican food made to order in Etobicoke. Order at least <%= s.lead_hours %> hours ahead.</p>
+    <div id="when" class="mt-4 md:mt-8">
+      <%- include('../partials/flash') %>
+      <%- include('../partials/when', { back: '/', uid: 'h' }) %>
+      <a class="btn-red w-full sm:w-auto mt-4" href="/menu"><%= day ? `See ${sched.name.weekday(day.date)}'s menu` : 'See the menu' %><%- icon('arrow') %></a>
+    </div>
+  </div>
+  <% if (featured) { %>
+  <article class="relative -mx-4 md:mx-0 order-first lg:order-none" id="featured">
+    <div class="overflow-hidden md:rounded h-[210px] sm:h-[320px] lg:h-auto"><%- photo(featured, { sizes: '(min-width: 1024px) 520px, 100vw', cls: 'w-full h-full object-cover object-[50%_62%] lg:aspect-[4/5]', eager: true }) %></div>
+    <div class="absolute left-0 bottom-0 bg-white pr-5 pt-3 pl-4 md:pl-0 lg:pl-0 rounded-tr">
+      <h2 class="text-[1.3rem] md:text-[1.9rem]"><a class="after:absolute after:inset-0" href="/menu/<%= featured.slug %>" data-sheet><%= featured.name %></a></h2>
+      <p class="flex items-center gap-3"><span class="price text-xl"><%= money.format(featured.price_cents) %></span><%- include('../partials/left', { p: featured }) %></p>
+    </div>
+  </article>
+  <% } %>
+</section>
+
+<%- include('../partials/daybar') %>
+
+<section class="wrap band" aria-labelledby="pop">
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <div><h2 id="pop"><%= day ? `Cooking ${sched.name.weekday(day.date)}` : 'On the menu' %></h2><div class="chalk w-44 mt-3" aria-hidden="true"></div></div>
+    <a class="link font-bold inline-flex items-center gap-2 min-h-touch" href="/menu">See all <%= menu.length %> dishes<%- icon('arrow') %></a>
+  </div>
+  <div class="grid gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-14">
+    <% const [lead, ...rest] = popular; if (lead) { const off = day && ['sold_out', 'not_cooked'].includes(day.dishes[lead.id].state); %>
+    <article class="relative <%= off ? 'gone' : '' %>">
+      <div class="overflow-hidden rounded"><%- photo(lead, { sizes: '(min-width: 1024px) 480px, 100vw', cls: 'shot' }) %></div>
+      <div class="flex justify-between gap-4 mt-3"><h3 class="text-[1.7rem]"><a class="after:absolute after:inset-0" href="/menu/<%= lead.slug %>" data-sheet><%= lead.name %></a></h3><p class="price text-xl"><%= money.format(lead.price_cents) %></p></div>
+      <p class="fine mt-1"><%= lead.description %></p>
+      <div class="mt-2"><%- include('../partials/left', { p: lead }) %></div>
+      <% if (off) { %><div class="mt-3"><%- include('../partials/next-day', { p: lead, back: '/' }) %></div><% } %>
+    </article>
+    <% } %>
+    <ul class="grid gap-8 content-between"><% rest.slice(0, 4).forEach(p => { %><%- include('../partials/dish-row', { p, back: '/' }) %><% }) %></ul>
+  </div>
+</section>
+</div>
+
+<section class="bg-char text-white on-dark" aria-labelledby="how">
+  <div class="wrap band">
+    <h2 id="how">How it works</h2>
+    <ol class="grid gap-8 md:grid-cols-3 md:gap-12 mt-8 md:mt-12">
+      <% [['Pick a day', `Choose a day at least ${s.lead_hours} hours away, and an hour that suits you.`], ['Choose your food', 'The menu shows what we are cooking that day and how much is left.'], ['Collect it hot', 'Pick up on Lockport Avenue, or have it delivered in Etobicoke.']].forEach(([h, p], i) => { %>
+      <li class="grid grid-cols-[auto_1fr] md:block gap-x-5 border-t-2 border-white pt-4"><span class="display text-gold text-[3.2rem] md:text-[5rem] block" aria-hidden="true"><%= i + 1 %></span><div><h3 class="text-[1.4rem] md:mt-3"><%= h %></h3><p class="mt-1"><%= p %></p></div></li>
+      <% }) %>
+    </ol>
+  </div>
+</section>
+
+<section class="wrap band grid gap-8 md:grid-cols-2 md:gap-14 items-center" aria-labelledby="cat">
+  <div class="grid grid-cols-2 gap-2"><% ['bbq-chicken', 'fried-chicken'].map(x => menu.find(p => p.slug === x)).filter(Boolean).forEach((p, i) => { %><div class="overflow-hidden rounded <%= i ? 'mt-10' : 'mb-10' %>"><%- photo(p, { sizes: '(min-width: 768px) 300px, 50vw', cls: 'shot' }) %></div><% }) %></div>
+  <div>
+    <h2 id="cat">Feeding a crowd?</h2>
+    <p class="mt-4 text-lg max-w-[44ch]">Tell us the date, how many people and which dishes. We will send you a price. Please give us at least <%= s.catering_lead_hours %> hours.</p>
+    <a class="btn-red mt-6" href="/catering">Ask for a catering quote</a>
+  </div>
+</section>
+
+<section class="bg-ash" aria-labelledby="story">
+  <div class="wrap band grid gap-10 md:grid-cols-2 md:gap-14">
+    <div>
+      <h2 id="story">Cooked for your order</h2>
+      <p class="mt-4 text-lg max-w-[48ch]">Mitzie's is a Jamaican kitchen on Lockport Avenue. We cook for the orders we have, so your food is made for the day you chose.</p>
+      <a class="link font-bold inline-flex items-center min-h-touch mt-3" href="/our-story">Our story</a>
+    </div>
+    <div class="bg-white p-5 md:p-8 rounded">
+      <h2 class="text-[1.5rem]">Do we deliver to you?</h2>
+      <form action="/delivery" method="get" class="field mt-4"><label for="pc">Postal code</label>
+        <div class="flex gap-2"><input id="pc" name="postal" placeholder="M8Z 2R7" autocomplete="postal-code" maxlength="7" required><button class="btn-red">Check</button></div></form>
+      <p class="fine mt-3">Pickup is always free.</p>
+    </div>
+  </div>
+</section>
+
+<% if (reviews.length) { %>
+<section class="wrap band" aria-labelledby="rev"><h2 id="rev">What people say</h2><ul class="grid gap-8 md:grid-cols-3 mt-8"><% reviews.slice(0, 3).forEach(r => { %><li><blockquote class="text-lg"><%= r.body %></blockquote><p class="fine mt-2"><%= r.author %><%= r.source ? `, ${r.source}` : '' %></p></li><% }) %></ul></section>
+<% } %>
+
+<section class="wrap band" aria-labelledby="faq">
+  <h2 id="faq" class="mb-6">Good to know</h2>
+  <div class="max-w-[820px] border-b border-line"><% faqs(s, sched, money).filter((_, i) => [0, 2, 5, 7].includes(i)).forEach(([q, ans]) => { %><details class="qa"><summary><%= q %><%- icon('plus') %></summary><p class="pb-5 max-w-[65ch]"><%= ans %></p></details><% }) %></div>
+  <a class="link font-bold inline-flex items-center min-h-touch mt-3" href="/faq">All questions</a>
+</section>

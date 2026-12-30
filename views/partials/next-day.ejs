@@ -1,0 +1,7 @@
+<%# One tap to the next day a dish is available. Expects: p, back %>
+<% const nx = day && a.days.find(d => d.date > day.date && d.orderable && d.dishes[p.id].left > 0) || day && a.days.find(d => d.orderable && d.date !== day.date && d.dishes[p.id].left > 0); %>
+<% if (nx) { %>
+<form method="post" action="/day" data-swap class="relative z-10"><%- csrfField %><input type="hidden" name="return" value="<%= back %>">
+  <button class="btn-line w-full sm:w-auto" name="date" value="<%= nx.date %>">Switch to <%= sched.name.short(nx.date) %></button>
+</form>
+<% } else { %><p class="fine">Not available in the next <%= s.horizon_days %> days.</p><% } %>

@@ -1,0 +1,11 @@
+<ul class="divide-y divide-line"><% o.items.forEach(i => { %><li class="py-3 flex justify-between gap-3"><div><p class="font-bold leading-snug"><%= i.qty %> x <%= i.name %></p><p class="fine leading-snug"><%= [i.size_name, i.spice && (i.spice === 'mild' ? 'Mild' : 'Spicy'), ...i.options.map(x => x.name)].filter(Boolean).join(', ') %></p><% if (i.notes) { %><p class="fine leading-snug">Note: <%= i.notes %></p><% } %></div><p class="price"><%= money.format(i.unit_cents * i.qty) %></p></li><% }) %></ul>
+<dl class="grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3">
+  <dt>Food</dt><dd class="price text-right"><%= money.format(o.subtotal_cents) %></dd>
+  <% if (o.discount_cents) { %><dt>Discount (<%= o.discount_code %>)</dt><dd class="price text-right">-<%= money.format(o.discount_cents) %></dd><% } %>
+  <dt><%= o.fulfilment === 'delivery' ? 'Delivery' : 'Pickup' %></dt><dd class="price text-right"><%= o.fulfilment === 'delivery' ? money.format(o.delivery_cents) : 'Free' %></dd>
+  <dt><%= o.tax_included ? 'HST included' : 'HST' %> (<%= o.tax_basis_points / 100 %>%)</dt><dd class="price text-right"><%= money.format(o.tax_cents) %></dd>
+  <% if (o.tip_cents) { %><dt>Tip</dt><dd class="price text-right"><%= money.format(o.tip_cents) %></dd><% } %>
+  <dt class="text-xl font-bold border-t-2 border-char pt-2 mt-1">Total</dt><dd class="price text-xl text-right border-t-2 border-char pt-2 mt-1"><%= money.format(o.total_cents) %></dd>
+  <% if (o.refunded_cents) { %><dt>Refunded</dt><dd class="price text-right">-<%= money.format(o.refunded_cents) %></dd><% } %>
+</dl>
+<p class="fine mt-3"><%= { card: 'Card', etransfer: 'Interac e-Transfer', pickup: 'Pay at pickup' }[o.payment_method] %>: <%= { unpaid: 'not paid yet', awaiting_transfer: 'waiting for transfer', paid: 'paid', refund_due: 'refund on its way', partly_refunded: 'partly refunded', refunded: 'refunded' }[o.payment_status] %>.<%= s.hst_number ? ` HST ${s.hst_number}.` : '' %></p>

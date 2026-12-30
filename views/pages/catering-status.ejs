@@ -1,0 +1,13 @@
+<div class="wrap max-w-[760px] py-8 md:py-16">
+  <% const T = { request: 'We have your request', quoted: 'Your quote is ready', deposit_paid: 'Your deposit is in. The date is held', confirmed: 'Your event is confirmed', done: 'Thank you for having us', declined: 'We cannot cater this one' }; %>
+  <h1 class="text-[2.2rem] md:text-[3.2rem]"><%= T[c.status] %></h1>
+  <% if (c.status === 'request') { %><p class="mt-4 text-lg">We will email a price to <strong><%= c.email %></strong>. Keep this page: your quote will show here too.</p><% } %>
+  <% if (c.quote_message) { %><p class="mt-4 text-lg whitespace-pre-line"><%= c.quote_message %></p><% } %>
+  <% if (c.quote_cents && c.status !== 'declined') { %><dl class="mt-6 p-5 bg-ash rounded grid grid-cols-[1fr_auto] gap-y-2 text-lg"><dt>Total</dt><dd class="price"><%= money.format(c.quote_cents) %></dd><dt>Deposit<%= ['deposit_paid', 'confirmed', 'done'].includes(c.status) ? ' (paid)' : ' to hold the date' %></dt><dd class="price"><%= money.format(c.deposit_cents) %></dd></dl><% } %>
+  <% if (c.status === 'quoted') { %>
+    <% if (cardReady && c.deposit_cents) { %><form method="post" action="/catering/<%= c.token %>/deposit" class="mt-5" data-once><%- csrfField %><button class="btn-red">Pay <%= money.format(c.deposit_cents) %> deposit by card</button></form><% } %>
+    <% if (s.pay_etransfer && s.etransfer_email) { %><p class="mt-4">Or send an e-Transfer to <strong><%= s.etransfer_email %></strong> with the message <strong>CATERING <%= c.id %></strong>.</p><% } %><% } %>
+  <h2 class="text-[1.4rem] mt-10 mb-3">Your event</h2>
+  <dl class="grid gap-x-8 gap-y-3 sm:grid-cols-2"><% [['Event', c.event_type], ['Date', sched.name.full(c.event_date) + (c.event_time ? `, ${sched.timeLabel(c.event_time)}` : '')], ['Guests', c.guests], ['Dishes', c.dishes], ['Budget', c.budget], [c.fulfilment === 'delivery' ? 'Delivery to' : 'Collection', c.fulfilment === 'delivery' ? c.postal_code : 'Pickup'], ['Notes', c.notes]].filter(x => x[1]).forEach(([k, v]) => { %><div><dt class="fine"><%= k %></dt><dd class="font-bold"><%= v %></dd></div><% }) %></dl>
+  <p class="mt-8">Something to change? Call <a class="link font-bold" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a>.</p>
+</div>

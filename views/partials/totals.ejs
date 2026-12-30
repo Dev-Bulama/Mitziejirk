@@ -1,0 +1,9 @@
+<% const t = cart.totals; %>
+<dl class="grid grid-cols-[1fr_auto] gap-y-1.5">
+  <dt>Food</dt><dd class="price text-right"><%= money.format(t.subtotal) %></dd>
+  <% if (t.discount) { %><dt>Discount (<%= cart.code %>)</dt><dd class="price text-right">-<%= money.format(t.discount) %></dd><% } %>
+  <% if (cart.method === 'delivery') { %><dt>Delivery</dt><dd class="price text-right"><%= cart.zone ? money.format(t.delivery) : 'Add postal code' %></dd><% } else { %><dt>Pickup</dt><dd class="price text-right">Free</dd><% } %>
+  <dt><%= t.taxIncluded ? 'HST included' : 'HST' %> (<%= t.taxBasisPoints / 100 %>%)</dt><dd class="price text-right"><%= money.format(t.tax) %></dd>
+  <% if (t.tip) { %><dt>Tip</dt><dd class="price text-right"><%= money.format(t.tip) %></dd><% } %>
+  <dt class="text-xl font-bold border-t-2 border-char pt-2 mt-1">Total</dt><dd class="price text-xl text-right border-t-2 border-char pt-2 mt-1"><%= money.format(t.total) %></dd>
+</dl>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %></title>
+<% const desc = locals.description || 'Jamaican food cooked for the day you choose. Order ahead for pickup or delivery in Etobicoke.'; const canon = siteUrl + (locals.path === '/' || !locals.path ? '/' : locals.path.replace(/\/$/, '')); %>
+<meta name="description" content="<%= desc %>">
+<% if (locals.noindex) { %><meta name="robots" content="noindex"><% } else { %><link rel="canonical" href="<%= canon %>"><% } %>
+<meta property="og:title" content="<%= title %>"><meta property="og:description" content="<%= desc %>"><meta property="og:type" content="website"><meta property="og:url" content="<%= canon %>">
+<meta property="og:image" content="<%= siteUrl %><%= locals.shareImage || '/img/share.jpg' %>"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="/img/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="<%= asset('css/app.css') %>">
+<script src="<%= asset('js/site.js') %>" defer></script>
+<% if (locals.schema && locals.a) { %><%- include('partials/schema') %><% } %>
+</head>
+<body class="flex flex-col min-h-screen">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-2 focus:left-2 focus:bg-white focus:p-3">Skip to content</a>
+<% const nav = [['/menu', 'Menu'], ['/catering', 'Catering'], ['/delivery', 'Delivery and pickup'], ['/our-story', 'Our story'], ['/track', 'Track order']]; const has = locals.cart; %>
+<header class="bg-paper border-b border-line no-print">
+  <div class="wrap flex items-center justify-between gap-3 h-[72px] md:h-[88px]">
+    <a href="/" class="flex-none"><img src="/img/logo.webp" width="480" height="155" alt="Mitzie's Jerk Kitchen, home" class="h-[46px] md:h-[60px] w-auto"></a>
+    <nav aria-label="Main" class="hidden lg:block"><ul class="flex gap-1">
+      <% nav.forEach(([u, l]) => { %><li><a class="flex items-center min-h-touch px-3 font-bold rounded hover:bg-ash <%= locals.path === u ? 'text-red-deep' : '' %>" href="<%= u %>" <%- locals.path === u ? 'aria-current="page"' : '' %>><%= l %></a></li><% }) %>
+    </ul></nav>
+    <div class="flex items-center gap-1">
+      <a class="icon-btn hidden sm:inline-flex" href="/account" aria-label="Your account"><%- icon('user', 24) %></a>
+      <a class="btn-red px-3.5" href="/cart" data-open="cart-drawer" id="live-count" data-live aria-label="Your order, <%= has ? cart.count : 0 %> <%= has && cart.count === 1 ? 'item' : 'items' %>"><%- icon('bag', 22) %><span class="price"><%= has ? cart.count : 0 %></span></a>
+      <details class="lg:hidden relative" data-menu><summary class="icon-btn list-none [&::-webkit-details-marker]:hidden" aria-label="Menu"><%- icon('menu', 26) %></summary>
+        <nav aria-label="Mobile" class="absolute right-0 top-[56px] z-40 w-[260px] bg-paper border-2 border-char rounded"><ul>
+          <% [...nav, ['/gallery', 'Gallery'], ['/faq', 'Questions'], ['/contact', 'Contact'], ['/account', 'Your account']].forEach(([u, l]) => { %><li><a class="flex items-center min-h-[48px] px-4 font-bold hover:bg-ash border-b border-line" href="<%= u %>"><%= l %></a></li><% }) %>
+        </ul></nav>
+      </details>
+    </div>
+  </div>
+</header>
+<% if (has && s.paused) { %><div class="bg-char text-white"><p class="wrap py-3 font-bold"><%= s.paused_message %></p></div><% } %>
+<main id="main" class="flex-1" tabindex="-1">
+<%- body %>
+</main>
+<footer class="bg-ash mt-auto no-print">
+  <div class="wrap py-12 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+    <div>
+      <p class="inline-block bg-white p-3 rounded"><img src="/img/logo.webp" width="480" height="155" alt="" class="h-12 w-auto" loading="lazy"></p>
+      <address class="not-italic mt-4"><%= s.street %><br><%= s.city %>, <%= s.province %> <span class="whitespace-nowrap"><%= s.postal_code %></span></address>
+      <p class="mt-2"><a class="link inline-flex min-h-touch items-center" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(`${s.street}, ${s.city}, ${s.province} ${s.postal_code}`) %>">Get directions</a></p>
+    </div>
+    <div><h2 class="text-lg mb-3">Hours</h2><%- include('partials/hours') %></div>
+    <div class="min-w-0"><h2 class="text-lg mb-3">Talk to us</h2><ul>
+      <li><a class="inline-flex min-h-touch items-center link" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a></li>
+      <li><a class="inline-flex min-h-touch items-center link" href="mailto:<%= s.email %>"><span class="[overflow-wrap:anywhere]"><%= s.email.split('@')[0] %>@<wbr><%= s.email.split('@')[1] %></span></a></li>
+      <% [['Instagram', s.instagram], ['TikTok', s.tiktok], ['Facebook', s.facebook]].filter(x => x[1]).forEach(([l, u]) => { %><li><a class="inline-flex min-h-touch items-center link" href="<%= u %>" rel="noopener"><%= l %></a></li><% }) %>
+    </ul></div>
+    <div><h2 class="text-lg mb-3">More</h2><ul>
+      <% [['/track', 'Track order'], ['/faq', 'Questions'], ['/gallery', 'Gallery'], ['/contact', 'Contact'], ['/refunds', 'Refunds and cancellations'], ['/allergens', 'Allergens'], ['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/accessibility', 'Accessibility'], ['/cookies', 'Cookies']].forEach(([u, l]) => { %><li><a class="inline-flex min-h-touch items-center link" href="<%= u %>"><%= l %></a></li><% }) %>
+    </ul></div>
+  </div>
+</footer>
+<% if (has) { %>
+<dialog id="cart-drawer" class="drawer" aria-labelledby="drawer-title"><div class="p-4 md:p-6">
+  <div class="flex items-center justify-between mb-2"><h2 id="drawer-title" class="text-[1.5rem]">Your order</h2><button class="icon-btn" data-close aria-label="Close"><%- icon('close', 26) %></button></div>
+  <div id="live-drawer" data-live><%- include('partials/cart-body', { back: here, uid: 'd' }) %></div>
+</div></dialog>
+<dialog id="dish-sheet" class="sheet" aria-label="Dish"><div id="dish-sheet-body"></div></dialog>
+<dialog id="when-sheet" class="sheet sheet-when" aria-labelledby="when-title"><div class="p-4 md:p-6">
+  <div class="flex items-center justify-between mb-3"><h2 id="when-title" class="text-[1.5rem]">When do you want it?</h2><button class="icon-btn" data-close aria-label="Close"><%- icon('close', 26) %></button></div>
+  <div id="live-when" data-live><%- include('partials/when', { back: here, uid: 'w' }) %></div>
+  <button class="btn-line w-full mt-4" data-close>Done</button>
+</div></dialog>
+<% } %>
+<div id="live-flash" data-live class="no-print"><% (locals.flash || []).filter(f => f.type === 'added').forEach(f => { %><p class="toast" data-toast><%= f.message %></p><% }) %></div>
+<p class="sr-only" role="status" aria-live="polite" id="announce"></p>
+</body>
+</html>

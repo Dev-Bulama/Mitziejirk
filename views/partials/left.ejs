@@ -1,0 +1,3 @@
+<% const st = day ? day.dishes[p.id] : null; if (st) { const dn = sched.name.weekday(day.date); %>
+<span class="left left-<%= st.state %>"><span class="dot <%= { available: '', low: 'dot-half', sold_out: 'dot-ring', not_cooked: 'dot-ring' }[st.state] %>"></span><%= { available: `Available ${dn}`, low: `Only ${st.left} left`, sold_out: `Sold out for ${dn}`, not_cooked: `Not cooked on ${dn}` }[st.state] %></span>
+<% } %>

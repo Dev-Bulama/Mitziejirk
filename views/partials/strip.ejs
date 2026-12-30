@@ -1,0 +1,18 @@
+<%# The Day Strip. Works as plain buttons without JavaScript. Expects: back %>
+<% const dots = { open: '', filling: 'dot-half', pickup_only: 'dot-square', full: 'dot-ring', closed: 'dot-ring', too_late: 'dot-ring' }; %>
+<form method="post" action="/day" data-swap aria-label="Choose your day">
+  <%- csrfField %><input type="hidden" name="return" value="<%= back %>">
+  <ol class="strip" data-strip>
+    <% a.days.forEach((d, i) => { const on = day && d.date === day.date; %>
+    <li>
+      <button class="day" name="date" value="<%= d.date %>" <%- on ? 'aria-current="date"' : '' %> <%- d.orderable ? '' : 'disabled' %>
+        aria-label="<%= sched.name.full(d.date) %>, <%= d.statusLabel %><%= d.orderable && !d.rules.delivery && d.status !== 'pickup_only' ? ', pickup only' : '' %>">
+        <span class="text-[15px] font-bold leading-snug"><%= sched.name.weekdayShort(d.date) %></span>
+        <span class="num"><%= sched.name.dayNumber(d.date) %></span>
+        <span class="text-[14px] leading-tight"><%= sched.name.month(d.date) %></span>
+        <span class="st"><span class="dot <%= dots[d.status] %>"></span><%= d.statusLabel %></span>
+      </button>
+    </li>
+    <% }) %>
+  </ol>
+</form>

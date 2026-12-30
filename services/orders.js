@@ -309,6 +309,10 @@ async function handleEvent(event) {
     if (order) result = await markPaid(order.id, { provider: 'stripe', reference: pi.id, amountCents: pi.amount_received });
     else if (pi.metadata && pi.metadata.order_id) throw new Error('Order is not linked to this payment yet'); // Stripe retries
   }
+  if (event.type === 'checkout.session.completed' && event.data.object.payment_status === 'paid' && event.data.object.metadata.catering_id) {
+    await require('./catering').depositPaid(Number(event.data.object.metadata.catering_id), event.data.object.payment_intent);
+    result = 'deposit';
+  }
   await query('UPDATE webhook_events SET processed_at=UTC_TIMESTAMP() WHERE id=?', [event.id]);
   return result;
 }

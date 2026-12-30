@@ -1,0 +1,7 @@
+<%# Slim sticky version of the Day Strip. %>
+<div class="sticky top-0 z-30 bg-char text-white on-dark no-print" id="live-daybar" data-live>
+  <div class="wrap flex items-center justify-between gap-3 min-h-[56px]">
+    <% if (day) { %><p class="leading-snug"><strong><%= sched.name.short(day.date) %></strong>, <%= cart.window ? cart.window.label : 'choose a time' %>, <%= cart.method === 'pickup' ? 'Pickup' : 'Delivery' %>.</p>
+    <a class="font-bold underline underline-offset-4 decoration-2 inline-flex items-center min-h-touch px-2" href="/#when" data-open="when-sheet">Change</a><% } else { %><p>No open days right now.</p><% } %>
+  </div>
+</div>

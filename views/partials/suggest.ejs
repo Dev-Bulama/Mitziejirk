@@ -1,0 +1,10 @@
+<%# One relevant suggestion: something from a category not in the order yet, soup first. Expects: back %>
+<% const have = new Set(cart.lines.map(l => l.product.category_slug));
+   const pick = menu.filter(p => !have.has(p.category_slug) && day && day.dishes[p.id].left > 0).sort((x, y) => (y.category_slug === 'soup') - (x.category_slug === 'soup') || y.is_popular - x.is_popular)[0]; %>
+<% if (pick && cart.lines.length) { %>
+<div class="relative flex items-center gap-3 p-3 rounded bg-ash">
+  <div class="w-14 overflow-hidden rounded flex-none"><%- photo(pick, { sizes: '56px', cls: 'shot' }) %></div>
+  <p class="flex-1 leading-snug"><span class="fine">Add to your order?</span><br><a class="font-bold after:absolute after:inset-0" href="/menu/<%= pick.slug %>" data-sheet><%= pick.name %></a> <span class="price"><%= money.format(pick.price_cents) %></span></p>
+  <%- icon('plus') %>
+</div>
+<% } %>

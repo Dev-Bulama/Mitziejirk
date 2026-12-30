@@ -1,0 +1,6 @@
+<div class="wrap py-8 md:py-16"><div class="prose-page"><h1 class="text-[2.2rem] md:text-[3rem] mb-5"><%= heading %></h1><% if (!s.legal_reviewed) { %><p class="notice"><strong>Draft.</strong> This page is waiting for the owner's review.</p><% } %>
+<h2>Cancel for free</h2><p>You can cancel online for a full refund until <%= s.cancel_hours %> hours before your time window. Use the link in your confirmation email.</p>
+<h2>After that</h2><p>We will already have bought and started your food, so please call us. We will help if we can.</p>
+<h2>Orders placed at the last minute</h2><p>We take orders up to <%= s.lead_hours %> hours ahead. An order placed close to that limit may already be past the free cancellation time. Checkout tells you before you pay.</p>
+<h2>Something wrong with your food?</h2><p>Tell us the same day if you can, with a photo. Contact <a href="tel:<%= s.phone.replace(/[^+\d]/g, "") %>"><%= s.phone %></a> or <a href="mailto:<%= s.email %>"><%= s.email %></a>.</p>
+<h2>How refunds are paid</h2><p>Card payments go back to the same card, which can take several days. We return e-Transfers by e-Transfer.</p></div></div>

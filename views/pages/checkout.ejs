@@ -1,0 +1,77 @@
+<% const e = errors; const v = values; const err = (k) => e[k] ? `<p class="error" id="e-${k}">${icon('alert', 18)}<span>${String(e[k]).replace(/</g, '&lt;')}</span></p>` : ''; const aria = (k) => e[k] ? `aria-invalid="true" aria-describedby="e-${k}"` : ''; const n = Object.keys(e).length; const target = { window: 'start-c', date: 'start-c', method: 'how-c', postal: 'postal', payment: 'pay-first', items: 'summary', code: 'code', total: 'summary', minimum: 'postal' };
+const head = (num, t, id) => `<h2 class="flex items-center gap-3 text-[1.55rem] md:text-[1.9rem] mb-4" id="${id}"><span class="flex items-center justify-center w-9 h-9 rounded-full bg-char text-white text-[1.05rem] flex-none" aria-hidden="true">${num}</span>${t}</h2>`; %>
+<div class="wrap py-8 md:py-14">
+  <h1 class="text-[2.2rem] md:text-[3rem]">Checkout</h1>
+  <div id="error-box"><% if (n) { %><div class="notice notice-error mt-5" data-error-summary tabindex="-1" role="alert"><%- icon('alert') %><div><p class="font-bold">Please fix <%= n === 1 ? 'one thing' : `${n} things` %>.</p><ul><% Object.entries(e).forEach(([k, m]) => { %><li><a class="link" href="#<%= target[k] || k %>"><%= m %></a></li><% }) %></ul></div></div><% } %></div>
+  <a class="lg:hidden link font-bold inline-flex items-center min-h-touch mt-2" href="#summary">See order summary</a>
+  <div class="grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-16 mt-6 items-start">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-12 min-w-0">
+      <section aria-labelledby="p1"><%- head(1, 'When and how', 'p1') %><div id="live-cwhen" data-live><%- include('../partials/flash') %><%- include('../partials/when', { back: '/checkout', uid: 'c' }) %></div><%- err('window') %><%- err('date') %><%- err('method') %></section>
+
+      <form id="checkout-form" action="/checkout" method="post" class="grid gap-12" novalidate <% if (stripeKey) { %>data-stripe="<%= stripeKey %>"<% } %> data-once>
+        <%- csrfField %>
+        <section aria-labelledby="p2" id="live-place" data-live>
+          <% if (cart.method === 'pickup') { %><%- head(2, 'Where to pick up', 'p2') %>
+          <p class="text-lg font-bold"><%= s.street %>, <%= s.city %>, <%= s.province %> <%= s.postal_code %></p>
+          <p class="fine"><%= day ? sched.name.full(day.date) : '' %><%= cart.window ? `, ${cart.window.label}` : '' %>. Pickup is free.</p>
+          <a class="link font-bold inline-flex items-center min-h-touch" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(`${s.street}, ${s.city}, ${s.province} ${s.postal_code}`) %>" target="_blank" rel="noopener">Open in Maps</a>
+          <% } else { %><%- head(2, 'Where to deliver', 'p2') %>
+          <% if (saved.length > 1) { %><p class="fine mb-3">We filled in your last address.</p><% } %>
+          <div class="grid gap-4 sm:grid-cols-6">
+            <div class="field sm:col-span-6"><label for="line1">Street address</label><input id="line1" name="line1" data-keep value="<%= v.line1 || '' %>" autocomplete="address-line1" required <%- aria('line1') %>><%- err('line1') %></div>
+            <div class="field sm:col-span-3"><label for="unit">Unit <span class="fine font-normal">(optional)</span></label><input id="unit" name="unit" data-keep value="<%= v.unit || '' %>" autocomplete="address-line2"></div>
+            <div class="field sm:col-span-3"><label for="buzzer">Buzzer <span class="fine font-normal">(optional)</span></label><input id="buzzer" name="buzzer" data-keep value="<%= v.buzzer || '' %>"></div>
+            <div class="field sm:col-span-3"><label for="city">City</label><input id="city" name="city" data-keep value="<%= v.city || s.city %>" autocomplete="address-level2"></div>
+            <div class="field sm:col-span-3"><label for="postal">Postal code</label><input id="postal" name="postal" value="<%= cart.postal %>" autocomplete="postal-code" autocapitalize="characters" maxlength="7" required data-postal <%- aria('postal') %>><%- err('postal') %><%- err('minimum') %>
+              <% if (cart.zone) { %><p class="hint"><%= cart.zone.name %>: <%= money.format(cart.zone.fee_cents) %> fee.</p><% } else if (cart.postal) { %><p class="error"><%- icon('alert', 18) %>We do not deliver there yet. Please choose pickup.</p><% } %></div>
+          </div>
+          <fieldset class="mt-4"><legend class="label">When we arrive</legend><div class="grid gap-2 sm:grid-cols-3"><% [['hand', 'Hand it to me'], ['door', 'Leave at door'], ['lobby', 'Meet in lobby']].forEach(([k, l]) => { %><label class="choice"><input type="radio" name="dropOff" value="<%= k %>" <%= (v.dropOff || 'hand') === k ? 'checked' : '' %>><%= l %></label><% }) %></div></fieldset>
+          <div class="field mt-4"><label for="dnotes">Note for the driver <span class="fine font-normal">(optional)</span></label><input id="dnotes" name="notes" data-keep maxlength="300" value="<%= v.notes || '' %>"></div>
+          <% if (customer) { %><label class="check mt-2"><input type="checkbox" name="saveAddress" value="1">Save this address to my account</label><% } %>
+          <% } %>
+        </section>
+
+        <section aria-labelledby="p3"><%- head(3, 'Your details', 'p3') %>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field sm:col-span-2"><label for="name">Name</label><input id="name" name="name" value="<%= v.name || '' %>" autocomplete="name" required <%- aria('name') %>><%- err('name') %></div>
+            <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="<%= v.phone || '' %>" autocomplete="tel" required <%- aria('phone') %>><%- err('phone') %></div>
+            <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="<%= v.email || '' %>" autocomplete="email" required <%- aria('email') %>><%- err('email') %></div>
+          </div>
+          <p class="hint">We use these only for this order. <a class="link" href="/privacy">Privacy</a></p>
+          <label class="check mt-2"><input type="checkbox" name="consent" value="1" <%= v.consent === true || v.consent === '1' ? 'checked' : '' %>><span>Email me now and then about new dishes and offers. I can unsubscribe any time.</span></label>
+        </section>
+
+        <section aria-labelledby="p4"><%- head(4, 'Payment', 'p4') %>
+          <div id="live-pay" data-live>
+          <% if (payMethods.length) { const names = { card: ['Card, Apple Pay or Google Pay', 'You pay now, on this page.'], etransfer: ['Interac e-Transfer', `We hold your order for ${s.etransfer_hold_minutes >= 60 ? `${s.etransfer_hold_minutes / 60} hours` : `${s.etransfer_hold_minutes} minutes`} while you send it.`], pickup: ['Pay at pickup', 'Pay when you collect.'] }; const chosen = payMethods.includes(v.payment) ? v.payment : payMethods[0]; %>
+            <fieldset><legend class="sr-only">How to pay</legend><div class="grid gap-2"><% payMethods.forEach((m, i) => { %><label class="choice"><input type="radio" name="payment" value="<%= m %>" <%= i ? '' : 'id="pay-first"' %> <%= chosen === m ? 'checked' : '' %>><span class="leading-snug"><strong><%= names[m][0] %></strong><br><span class="fine"><%= names[m][1] %></span></span></label><% }) %></div></fieldset>
+          <% } else { %><p class="notice"><%- icon('phone') %><span>Online payment is not open yet. Please call <a class="link font-bold" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a> to order.</span></p><% } %>
+          </div>
+          <%- err('payment') %>
+          <% if (stripeKey) { %><div id="card-box" class="mt-4" data-amount="<%= cart.totals.total %>"></div><noscript><p class="error">Card payment needs JavaScript. You can call us to order instead.</p></noscript><% } %>
+          <% if (fakePay) { %><p class="hint">Test mode: no real card is charged.</p><% } %>
+        </section>
+      </form>
+    </div>
+
+    <aside id="summary" class="lg:sticky lg:top-6 bg-ash rounded p-4 md:p-6 min-w-0" aria-label="Order summary" tabindex="-1">
+      <h2 class="text-[1.4rem]">Order summary</h2><%- err('items') %><%- err('total') %>
+      <div id="live-summary" data-live>
+        <div class="summary-lines"><%- include('../partials/cart-lines', { back: '/checkout', uid: 's' }) %></div>
+        <form method="post" action="/cart/choices" data-swap class="field mb-4"><%- csrfField %><input type="hidden" name="return" value="/checkout"><label for="code">Discount code</label><div class="flex gap-2"><input id="code" name="code" value="<%= cart.code %>" autocapitalize="characters" autocomplete="off"><button class="btn-line">Apply</button></div>
+          <% if (cart.discountError) { %><p class="error"><%- icon('alert', 18) %><%= cart.discountError %></p><% } else if (cart.discount) { %><p class="hint">Code applied.</p><% } %></form>
+        <% if (s.tips_enabled) { const custom = String(cart.tip).startsWith('custom:'); %>
+        <form method="post" action="/cart/choices" data-swap class="mb-5"><%- csrfField %><input type="hidden" name="return" value="/checkout"><p class="label" id="tip-l">Tip the kitchen? <span class="fine font-normal">(optional)</span></p>
+          <div class="seg seg-light !bg-white grid-cols-4" role="group" aria-labelledby="tip-l"><% [['0', 'None'], ['10', '10%'], ['15', '15%'], ['20', '20%']].forEach(([k, l]) => { %><button class="!px-1" name="tip" value="<%= k %>" aria-pressed="<%= String(cart.tip) === k %>"><%= l %></button><% }) %></div></form>
+        <% } %>
+        <%- include('../partials/totals') %>
+        <% if (cart.shortOfMinimum) { %><p class="notice bg-white mt-4"><%- icon('truck') %><span>Delivery to <%= cart.zone.name %> needs <%= money.format(cart.zone.min_cents) %> of food. Add <%= money.format(cart.shortOfMinimum) %> more, or choose pickup.</span></p><% } %>
+        <input type="hidden" name="shownTotal" value="<%= cart.totals.total %>" form="checkout-form" id="shown-total">
+        <p class="mt-5 text-base"><% if (cart.window) { const until = new Date(cart.window.startUtc.getTime() - s.cancel_hours * 3600000); if (until <= a.now) { %><strong>This order cannot be cancelled online,</strong> because it is within <%= s.cancel_hours %> hours of your time.<% } else { const l = sched.local(until); %>Free to cancel until <strong><%= sched.name.short(l.date) %>, <%= sched.timeLabel(l.time) %></strong>.<% } } else { %>Free to cancel until <%= s.cancel_hours %> hours before your time.<% } %> <a class="link" href="/refunds">Refunds</a></p>
+        <button class="btn-red w-full mt-3 text-lg" form="checkout-form" id="pay-button" <%= s.paused || !payMethods.length ? 'disabled' : '' %>>Pay <%= money.format(cart.totals.total) %></button>
+        <p class="fine mt-3">By ordering you accept our <a class="link" href="/terms">terms</a>.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="<%= asset('js/checkout.js') %>" defer></script>

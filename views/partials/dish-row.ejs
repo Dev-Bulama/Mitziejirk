@@ -1,0 +1,12 @@
+<%# Photo beside text. Expects: p, back %>
+<% const stt = day ? day.dishes[p.id].state : 'available'; const off = ['sold_out', 'not_cooked'].includes(stt); const sale = p.compare_at_cents > p.price_cents; %>
+<li class="relative grid grid-cols-[112px_1fr] sm:grid-cols-[150px_1fr] gap-4 <%= off ? 'gone' : '' %>">
+  <div class="overflow-hidden rounded"><%- photo(p, { sizes: '150px', cls: 'shot' }) %></div>
+  <div class="flex flex-col items-start gap-1.5 py-1">
+    <h3><a href="/menu/<%= p.slug %>" data-sheet class="after:absolute after:inset-0"><%= p.name %></a></h3>
+    <p class="fine leading-snug"><%= p.description %></p>
+    <p class="flex flex-wrap items-baseline gap-x-2"><span class="price text-lg"><%= money.format(p.price_cents) %></span><% if (sale) { %><s class="fine"><%= money.format(p.compare_at_cents) %></s><% } %><% if (p.sizes.length > 1) { %><span class="fine"><%= p.sizes[1].name %> <%= money.format(p.price_cents + p.sizes[1].add_cents) %></span><% } %></p>
+    <%- include('left', { p }) %>
+    <% if (off) { %><%- include('next-day', { p, back }) %><% } else { %><span class="btn-red mt-auto pointer-events-none" aria-hidden="true"><%- icon('plus', 18) %>Add</span><% } %>
+  </div>
+</li>

@@ -1,0 +1,45 @@
+<%# Day, time, method and postal code in one step. Expects: back, uid %>
+<%- include('strip', { back }) %>
+<% if (day) { const free = day.windows.filter(w => w.inTime); %>
+<div class="panel on-red">
+  <p class="display text-[1.35rem] md:text-[1.6rem]"><%= sched.name.full(day.date) %></p>
+  <% if (day.rules.note) { %><p><%= day.rules.note %></p><% } %>
+  <div class="grid gap-3 mt-3 sm:grid-cols-2 items-end">
+    <form method="post" action="/day" data-swap data-auto>
+      <%- csrfField %><input type="hidden" name="return" value="<%= back %>">
+      <label class="block font-bold mb-1" for="start-<%= uid %>">What time?</label>
+      <div class="flex gap-2">
+        <select class="input" id="start-<%= uid %>" name="start">
+          <option value="">Choose a time</option>
+          <% free.forEach(w => { %><option value="<%= w.start %>" <%= w.left ? '' : 'disabled' %> <%= cart.start === w.start ? 'selected' : '' %>><%= w.label %><%= w.left ? '' : ' (full)' %></option><% }) %>
+        </select>
+        <button class="btn-white" data-nojs>Set</button>
+      </div>
+    </form>
+    <form method="post" action="/day" data-swap>
+      <%- csrfField %><input type="hidden" name="return" value="<%= back %>">
+      <p class="font-bold mb-1" id="how-<%= uid %>">Pickup or delivery?</p>
+      <div class="seg" role="group" aria-labelledby="how-<%= uid %>">
+        <% for (const [m, label] of [['pickup', 'Pickup'], ['delivery', 'Delivery']]) { %>
+        <button name="method" value="<%= m %>" aria-pressed="<%= cart.method === m %>" <%= day.rules[m] ? '' : 'disabled' %>><%= label %></button>
+        <% } %>
+      </div>
+    </form>
+  </div>
+  <% if (!day.rules.delivery) { %><p class="mt-3"><%= sched.name.weekday(day.date) %> is pickup only.</p><% } %>
+  <% if (cart.method === 'delivery') { %>
+  <form method="post" action="/day" data-swap class="mt-3">
+    <%- csrfField %><input type="hidden" name="return" value="<%= back %>">
+    <label class="block font-bold mb-1" for="postal-<%= uid %>">Your postal code</label>
+    <div class="flex gap-2 max-w-sm">
+      <input class="input" id="postal-<%= uid %>" name="postal" value="<%= cart.postal %>" placeholder="M8Z 2R7" autocomplete="postal-code" autocapitalize="characters" maxlength="7">
+      <button class="btn-white">Check</button>
+    </div>
+    <% if (cart.zone) { %><p class="mt-2 font-bold">Yes, we deliver there. <%= money.format(cart.zone.fee_cents) %> fee, <%= money.format(cart.zone.min_cents) %> minimum.</p>
+    <% } else if (cart.postal) { %><p class="mt-2 font-bold">We do not deliver there yet. Choose pickup, or <a class="underline" href="/catering">ask about catering</a>.</p><% } %>
+  </form>
+  <% } %>
+</div>
+<% } else { %>
+<div class="notice"><%- icon('alert') %><p>There are no open days right now. Please call <a class="link" href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a>.</p></div>
+<% } %>

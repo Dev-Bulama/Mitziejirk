@@ -1,0 +1,10 @@
+<% const site = siteUrl; const biz = { '@type': 'Restaurant', '@id': `${site}/#kitchen`, name: s.business_name, url: site, telephone: s.phone, email: s.email, image: `${site}/img/share.jpg`, servesCuisine: 'Jamaican', currenciesAccepted: 'CAD', hasMenu: `${site}/menu`,
+  address: { '@type': 'PostalAddress', streetAddress: s.street, addressLocality: s.city, addressRegion: s.province, postalCode: s.postal_code, addressCountry: 'CA' }, sameAs: [s.instagram, s.tiktok, s.facebook].filter(Boolean),
+  openingHoursSpecification: a.hours.filter(h => h.is_open).map(h => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][h.weekday], opens: h.opens, closes: h.closes })) };
+  const item = p => ({ '@type': 'MenuItem', name: p.name, description: p.description, url: `${site}/menu/${p.slug}`, offers: { '@type': 'Offer', price: (p.price_cents / 100).toFixed(2), priceCurrency: 'CAD' } });
+  let data = null;
+  if (schema === 'restaurant') data = biz;
+  if (schema === 'menu') data = { '@type': 'Menu', name: `${s.business_name} menu`, hasMenuSection: groups.map(g => ({ '@type': 'MenuSection', name: g.name, hasMenuItem: g.dishes.map(item) })) };
+  if (schema === 'dish') data = item(dish);
+  if (schema === 'faq') data = { '@type': 'FAQPage', mainEntity: faqs(s, sched, money).map(([q, ans]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: ans } })) }; %>
+<% if (data) { %><script type="application/ld+json"><%- JSON.stringify({ '@context': 'https://schema.org', ...data }).replace(/</g, '\\u003c') %></script><% } %>

@@ -1,0 +1,33 @@
+<% const bad = ['cancelled', 'expired'].includes(o.status); const wait = o.status === 'pending_payment'; const whenText = `${sched.name.full(o.slot_date)}, ${sched.windowLabel(o.slot_start, o.slot_end)}`; const kitchen = `${s.street}, ${s.city}, ${s.province} ${s.postal_code}`; const tel = s.phone.replace(/[^+\d]/g, '');
+const title = bad ? (o.status === 'expired' ? 'This order was not paid in time' : 'This order is cancelled') : wait ? (o.payment_method === 'etransfer' ? 'One more step: send your e-Transfer' : 'Waiting for your payment') : { confirmed: `See you ${sched.name.weekday(o.slot_date)}`, cooking: 'We are cooking your food', ready: 'Your food is ready', out_for_delivery: 'Your food is on its way', completed: 'All done. Enjoy your food' }[o.status]; %>
+<div class="wrap py-8 md:py-14 grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:gap-16 items-start">
+  <div>
+    <%- include('../partials/flash') %>
+    <p class="font-bold">Order <%= o.number %></p>
+    <h1 class="mt-1 text-[2.2rem] md:text-[3.4rem]"><%= title %></h1>
+    <% if (!bad) { %>
+    <ol class="mt-6 flex border-t-4 border-line" aria-label="Order progress"><% steps.forEach(([k, l], i) => { %><li class="flex-1 pt-2 pr-1 -mt-1 border-t-4 leading-tight text-[14px] sm:text-base <%= i <= at ? 'border-red-deep font-bold' : 'border-transparent text-smoke' %>" <%- i === at ? 'aria-current="step"' : '' %>><%= l %><% if (i < at) { %><span class="sr-only"> (done)</span><% } %></li><% }) %></ol>
+    <% } %>
+    <% if (wait && o.payment_method === 'etransfer') { const l = sched.local(o.hold_expires_at); %>
+    <div class="mt-8 p-5 rounded bg-char text-white on-dark"><p class="text-lg">Send <strong class="price text-2xl text-gold"><%= money.format(o.total_cents) %></strong> to</p><p class="text-xl font-bold break-all"><%= s.etransfer_email %></p><p class="mt-3">Put <strong class="text-gold"><%= o.number %></strong> in the message, so we can match it to your order.</p><p class="mt-3">Please send it by <strong><%= sched.timeLabel(l.time) %>, <%= sched.name.short(l.date) %></strong>. After that we release your food to other customers.</p></div>
+    <% } else if (wait) { %>
+    <p class="mt-6">If you have just paid, this page will update in a moment. <a class="link font-bold" href="/order/<%= o.token %>">Refresh</a></p>
+    <% if (fakePay) { %><form method="post" action="/order/<%= o.token %>/test-payment" class="mt-4"><%- csrfField %><button class="btn-red">Complete test payment</button></form><% } else { %><a class="btn-line mt-4" href="/checkout">Go back and pay</a><% } %>
+    <% } %>
+    <% if (bad) { %><p class="mt-5 text-lg"><%= o.status === 'expired' ? 'Your food was released and you have not been charged for this order.' : (o.cancel_reason && o.cancel_reason !== 'Cancelled by customer' ? `${o.cancel_reason}.` : '') %> <% if (o.payment_status === 'refunded') { %>We refunded <%= money.format(o.refunded_cents) %>. Your bank may take a few days to show it.<% } else if (o.payment_status === 'refund_due') { %>We will send your refund of <%= money.format(o.total_cents - o.refunded_cents) %>.<% } %></p><a class="btn-red mt-5" href="/menu">Start a new order</a><% } else { %>
+    <dl class="mt-8 grid gap-5 sm:grid-cols-2">
+      <div><dt class="fine">When</dt><dd class="text-xl font-bold leading-snug"><%= whenText %></dd></div>
+      <div><dt class="fine"><%= o.fulfilment === 'pickup' ? 'Pick up at' : 'Deliver to' %></dt><dd class="text-xl font-bold leading-snug"><% if (o.fulfilment === 'pickup') { %><%= kitchen %><% } else { %><%= o.address_line1 %><%= o.address_unit ? `, unit ${o.address_unit}` : '' %>, <%= o.address_city %> <%= o.address_postal %><% } %></dd></div>
+    </dl>
+    <div class="mt-6 flex flex-wrap gap-2 no-print">
+      <% if (o.fulfilment === 'pickup') { %><a class="btn-line" href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(kitchen) %>" rel="noopener"><%- icon('pin') %>Get directions</a><% } %>
+      <a class="btn-line" href="/order/<%= o.token %>/calendar.ics"><%- icon('calendar') %>Add to calendar</a><button class="btn-line" data-print><%- icon('print') %>Print</button></div>
+    <h2 class="text-[1.5rem] mt-10 mb-2">What happens next</h2>
+    <p><%= wait ? 'Once we have your payment we confirm your order by email.' : `We cook your food for your time window and email you when it is ${o.fulfilment === 'pickup' ? 'ready' : 'on its way'}.` %> Questions? Call <a class="link font-bold" href="tel:<%= tel %>"><%= s.phone %></a>.</p>
+    <% if (['confirmed', 'pending_payment'].includes(o.status)) { %>
+      <% if (canCancel) { const l = sched.local(cancelUntil); %><details class="qa mt-6 border-b no-print"><summary>Cancel this order<%- icon('plus') %></summary><div class="pb-5"><p><%= wait ? 'You have not paid yet, so nothing is charged.' : `Free until ${sched.name.short(l.date)}, ${sched.timeLabel(l.time)}. We refund you in full.` %></p><form method="post" action="/order/<%= o.token %>/cancel" class="mt-3" data-once><%- csrfField %><button class="btn-line">Cancel order <%= o.number %></button></form></div></details>
+      <% } else { %><p class="fine mt-4">It is now less than <%= s.cancel_hours %> hours before your time. To change or cancel, please call us.</p><% } %>
+    <% } } %>
+  </div>
+  <section class="bg-ash rounded p-5 md:p-6" aria-labelledby="items"><h2 id="items" class="text-[1.4rem]">Your food</h2><%- include('../partials/order-items', { o }) %></section>
+</div>

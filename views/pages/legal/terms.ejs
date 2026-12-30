@@ -1,0 +1,7 @@
+<div class="wrap py-8 md:py-16"><div class="prose-page"><h1 class="text-[2.2rem] md:text-[3rem] mb-5"><%= heading %></h1><% if (!s.legal_reviewed) { %><p class="notice"><strong>Draft.</strong> This page is waiting for the owner's review.</p><% } %>
+<h2>Ordering</h2><p>We cook to order. Please order at least <%= s.lead_hours %> hours before your time window. Your order is accepted when we confirm it by email.</p>
+<h2>Prices and tax</h2><p>Prices are in Canadian dollars. <%= s.prices_include_tax ? 'Prices include HST.' : 'HST is added at checkout.' %> Checkout shows food, delivery, discount, HST, tip and total separately before you pay.</p>
+<h2>Payment</h2><p>Food is held for you for a short time while you pay. If payment does not arrive in time, we release it. If a payment arrives after that and we can no longer cook your order, we refund it in full.</p>
+<h2>Pickup and delivery</h2><p>Please collect during your window. For delivery, please be reachable by phone. If nobody is there and we cannot reach you, we may not be able to refund the order.</p>
+<h2>If we have to cancel</h2><p>If we cannot cook your order we will tell you as soon as we can and refund you in full.</p>
+<h2>Contact</h2><p><a href="tel:<%= s.phone.replace(/[^+\d]/g, "") %>"><%= s.phone %></a> or <a href="mailto:<%= s.email %>"><%= s.email %></a></p></div></div>

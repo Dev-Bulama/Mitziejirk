@@ -1,0 +1,4 @@
+<div class="wrap py-8 md:py-16"><div class="prose-page"><h1 class="text-[2.2rem] md:text-[3rem] mb-5"><%= heading %></h1><% if (!s.legal_reviewed) { %><p class="notice"><strong>Draft.</strong> This page is waiting for the owner's review.</p><% } %>
+<p class="text-lg"><strong>If you have a food allergy, please call us before you order: <a href="tel:<%= s.phone.replace(/[^+\d]/g, '') %>"><%= s.phone %></a>.</strong></p>
+<% if (s.allergens_confirmed) { %><h2>By dish</h2><ul><% menu.forEach(p => { %><li><strong><%= p.name %>:</strong> <%= p.allergens || 'ask us' %></li><% }) %></ul><% } else { %><p>We are still confirming the allergens in each dish, so we do not list them here yet. Please do not rely on photos or descriptions.</p><% } %>
+<p>All our food is cooked in one kitchen, so we cannot promise that any dish is free of a particular allergen.</p></div></div>

@@ -1,0 +1,3 @@
+<% flash.filter(f => f.type === 'info' || f.type === 'error').forEach(f => { %>
+<div class="notice <%= f.type === 'error' ? 'notice-error' : '' %> mb-3"><%- icon('alert') %><p><%= f.message %></p></div>
+<% }) %>
