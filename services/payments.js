@@ -29,7 +29,8 @@ const live = {
 const adapter = () => (stripe ? live : config.stripe.fake ? fake : null);
 const ready = () => Boolean((stripe && config.stripe.publishableKey) || (!stripe && config.stripe.fake));
 const isFake = () => !stripe && config.stripe.fake;
-const verifyWebhook = (rawBody, signature) => require('stripe').webhooks.constructEvent(rawBody, signature, config.stripe.webhookSecret);
+/** Throws unless Stripe signed it. An unset secret must never verify anything. */
+const verifyWebhook = (rawBody, signature) => { if (!config.stripe.webhookSecret) throw new Error('STRIPE_WEBHOOK_SECRET is not set'); return require('stripe').webhooks.constructEvent(rawBody, signature, config.stripe.webhookSecret); };
 
 /** Methods a customer may use right now. */
 function methods(settings, fulfilment) {

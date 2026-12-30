@@ -31,7 +31,7 @@ function csrf(req, res, next) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
   const origin = req.get('origin');
   const sent = String((req.body && req.body._csrf) || req.get('x-csrf-token') || req.query._csrf || '');
-  if ((origin && origin !== 'null' && new URL(origin).host !== req.get('host')) || !same(sent, sign(value))) {
+  if ((origin && origin !== 'null' && origin.replace(/^https?:\/\//, '') !== req.get('host')) || !same(sent, sign(value))) {
     const err = new Error('This page was open for too long. Please go back, refresh and try again.');
     err.status = 403; err.expose = true;
     return next(err);

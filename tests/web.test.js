@@ -1,0 +1,176 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const setup = require('./helpers');
+
+let base; let server; let db; const S = {};
+/** A tiny browser: keeps cookies, reads the form token. */
+function client() {
+  const jar = {};
+  const go = async (path, opts = {}) => {
+    const res = await fetch(base + path, { redirect: 'manual', ...opts, headers: { ...(opts.headers || {}), cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ') } });
+    for (const c of res.headers.getSetCookie()) { const [k, v] = c.split(';')[0].split('='); jar[k] = v; }
+    return { status: res.status, to: res.headers.get('location'), headers: res.headers, text: await res.text() };
+  };
+  const token = (html) => (html.match(/name="_csrf" value="([a-f0-9]+)"/) || [])[1];
+  let csrf;
+  return {
+    jar, get: go,
+    async post(path, data = {}, headers = {}) {
+      if (!csrf) csrf = token((await go(path.startsWith('/admin') ? '/admin/login' : '/contact')).text) || token((await go('/admin')).text);
+      return go(path, { method: 'POST', body: new URLSearchParams(Object.entries({ _csrf: csrf, ...data }).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : [[k, v]]))), headers });
+    },
+    csrf: () => csrf
+  };
+}
+const login = async (email) => { const c = client(); const r = await c.post('/admin/login', { email, password: 'a long test password' }); assert.equal(r.status, 303); return c; };
+
+test.before(async () => {
+  db = await setup('web');
+  const bcrypt = require('bcryptjs');
+  const hash = await bcrypt.hash('a long test password', 4);
+  for (const role of ['owner', 'kitchen', 'driver']) await db.query('INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,?)', [role, `${role}@example.com`, hash, role]);
+  Object.assign(S, { sched: require('../services/scheduling'), orders: require('../services/orders'), repo: require('../repositories/orders'), catalog: require('../repositories/catalog'), schedule: require('../repositories/schedule'), customers: require('../repositories/customers'), jobs: require('../services/jobs') });
+  S.products = await S.catalog.products();
+  const hours = await S.schedule.hours();
+  S.days = Array.from({ length: 12 }, (_, i) => S.sched.addDays(S.sched.today(new Date()), i + 2)).filter((d) => { const h = hours.find((x) => x.weekday === S.sched.weekday(d)); return h.is_open && h.delivery; });
+  server = require('../app').listen(0);
+  await new Promise((r) => { server.once('listening', r); });
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+test.after(async () => { server.close(); server.closeAllConnections(); await db.pool.end(); });
+
+const dish = (slug) => S.products.find((p) => p.slug === slug);
+const start = '13:00';
+const place = (extra = {}) => { const p = dish('oxtail'); return S.orders.place({ source: 'phone', date: S.days[0], start, method: 'pickup', items: [{ productId: p.id, sizeId: p.sizes[0].id, spice: '', options: [], qty: 1, notes: '' }], name: 'Test Person', phone: '416 555 0123', email: 'person@example.com', payment: 'pickup', tip: '0', ...extra }); };
+
+test('a customer can order without JavaScript, and prices sent by the browser are ignored', async () => {
+  const c = client(); const p = dish('jerk-chicken');
+  assert.equal((await c.post('/day', { date: S.days[0], start, method: 'pickup' })).status, 303);
+  const add = await c.post('/cart/add', { productId: p.id, sizeId: p.sizes[0].id, spice: 'spicy', qty: 2, price: '1', unit_cents: '1', price_cents: '1' });
+  assert.equal(add.status, 303);
+  assert.match((await c.get('/checkout')).text, /Jerk Chicken/);
+  const r = await c.post('/checkout', { date: S.days[0], start, method: 'pickup', name: 'No Script', email: 'noscript@example.com', phone: '416 555 0100', payment: 'pickup', tip: '0', total: '1' , total_cents: '1' });
+  assert.equal(r.status, 303, r.text.replace(/<[^>]+>/g, ' ').slice(0, 1500));
+  const o = await S.repo.byToken(r.to.split('/').pop());
+  assert.equal(o.subtotal_cents, p.price_cents * 2);
+  assert.equal(o.total_cents, Math.round(p.price_cents * 2 * 1.13));
+});
+
+test('posts without a valid token, or from another site, are refused', async () => {
+  const c = client(); await c.get('/contact');
+  assert.equal((await c.get('/cart/add', { method: 'POST', body: new URLSearchParams({ product: 1 }) })).status, 403);
+  assert.equal((await c.post('/cart/update', {}, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await c.post('/cart/update', {}, { origin: 'nonsense' })).status, 403);
+});
+
+test('admin pages need a sign-in, and each role sees only its own', async () => {
+  const anon = client();
+  for (const p of ['/admin', '/admin/orders', '/admin/settings', '/admin/reports.csv']) assert.equal((await anon.get(p)).to, '/admin/login', p);
+  assert.equal((await anon.post('/admin/login', { email: 'owner@example.com', password: 'wrong password here' })).status, 401);
+  const owner = await login('owner@example.com'); const kitchen = await login('kitchen@example.com'); const driver = await login('driver@example.com');
+  for (const p of ['/admin', '/admin/cook-sheet', '/admin/orders', '/admin/orders/new', '/admin/calendar', `/admin/calendar/${S.days[1]}`, '/admin/menu', '/admin/menu/new', '/admin/stock', '/admin/shopping', '/admin/catering', '/admin/delivery', '/admin/customers', '/admin/discounts', '/admin/reports', '/admin/settings']) assert.equal((await owner.get(p)).status, 200, p);
+  for (const p of ['/admin', '/admin/cook-sheet', '/admin/orders']) assert.equal((await kitchen.get(p)).status, 200, p);
+  for (const p of ['/admin/settings', '/admin/reports', '/admin/reports.csv', '/admin/customers', '/admin/menu', '/admin/delivery', '/admin/orders/new']) assert.equal((await kitchen.get(p)).status, 403, p);
+  assert.equal((await driver.get('/admin/delivery')).status, 200);
+  for (const p of ['/admin/orders', '/admin/cook-sheet', '/admin/customers', '/admin/settings']) assert.equal((await driver.get(p)).status, 403, p);
+
+  const o = await place();
+  assert.equal((await driver.get(`/admin/orders/${o.id}`)).status, 404, 'a driver cannot open an order that is not theirs');
+  for (const a of ['refund', 'cancel', 'paid', 'move']) assert.equal((await kitchen.post(`/admin/orders/${o.id}/${a}`)).status, 403, a);
+  assert.equal((await kitchen.post(`/admin/orders/${o.id}/advance`, { from: 'confirmed' })).status, 303);
+  assert.equal((await S.repo.byId(o.id)).status, 'cooking');
+  await kitchen.post(`/admin/orders/${o.id}/advance`, { from: 'confirmed' });
+  assert.equal((await S.repo.byId(o.id)).status, 'cooking', 'a second tap on an old page does nothing');
+
+  await owner.post('/admin/settings/staff/toggle', { id: (await db.one("SELECT id FROM users WHERE role='kitchen'")).id, on: 0 });
+  assert.equal((await kitchen.get('/admin')).to, '/admin/login', 'switched-off staff are signed out at once');
+  assert.equal((await owner.get('/admin?return=//evil.example')).status, 200);
+  assert.equal((await owner.post(`/admin/orders/${o.id}/driver`, { driver: '', return: '//evil.example' })).to, `/admin/orders/${o.id}`);
+});
+
+test('the owner can change the menu, stock, calendar and settings, and the shop follows', async () => {
+  const owner = await login('owner@example.com'); const shopper = client(); const p = dish('curry-goat'); const day = S.days[1];
+  const form = { name: 'Curry Goat', description: 'Test', price: '21.50', category_id: p.category_id, size_name: ['Regular', 'Large'], size_add: ['', '3.50'], size_portions: ['1', '2'], days: ['1', '2', '3', '4', '5', '6'], is_visible: '1', image_alt: 'Curry goat', daily_limit: '' };
+  assert.equal((await owner.post(`/admin/menu/${p.id}?_csrf=${owner.csrf()}`, { ...form, price: 'abc' })).status, 422);
+  assert.equal((await owner.post(`/admin/menu/${p.id}?_csrf=${owner.csrf()}`, form)).status, 303);
+  assert.match((await shopper.get('/menu/curry-goat')).text, /\$21\.50/);
+  await owner.post('/admin/stock', { date: day, [`limit_${p.id}`]: 2 });
+  await owner.post('/admin/stock/sold-out', { date: day, product: dish('oxtail').id, on: 1 });
+  await shopper.post('/day', { date: day, start, method: 'pickup' });
+  assert.match((await shopper.get('/menu/curry-goat')).text, /Only 2 left/);
+  assert.match((await shopper.get('/menu/oxtail')).text, /Sold out/i);
+  await owner.post(`/admin/calendar/${day}/toggle`, { action: 'close' });
+  await assert.rejects(place({ date: day }), /closed|not open/i);
+  const booked = await owner.post(`/admin/calendar/${S.days[0]}/toggle`, { action: 'close' });
+  assert.equal(booked.status, 409); assert.match(booked.text, /has \d+ orders?</);
+  const money = { group: 'Money', hst_basis_points: '13', hst_number: '', tips_enabled: '1' };
+  await owner.post('/admin/settings', money);
+  assert.equal(Number((await require('../repositories/settings').all()).hst_basis_points), 1300);
+  assert.equal((await owner.post('/admin/orders/new', { date: S.days[0], start, method: 'pickup', payment: 'pickup', name: 'Phone Person', phone: '4165550188', [`q_${p.id}_${p.sizes[0].id}`]: 1 })).status, 303);
+});
+
+test('photo uploads are checked by content', async () => {
+  const owner = await login('owner@example.com'); const cat = dish('oxtail').category_id;
+  const send = async (buffer, name) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ name: `Upload ${name}`, price: '5.00', category_id: cat, size_name: 'Regular', days: '1', image_alt: 'A test' })) f.append(k, String(v));
+    f.append('photo', new Blob([buffer]), 'photo.jpg');
+    return owner.get(`/admin/menu/new?_csrf=${owner.csrf()}`, { method: 'POST', body: f });
+  };
+  const bad = await send(Buffer.from('<script>alert(1)</script> not a photo'), 'Bad');
+  assert.equal(bad.status, 422); assert.match(bad.text, /JPEG, PNG or WebP/);
+  const good = await send(require('fs').readFileSync(require('path').join(__dirname, '../public/img/dishes/oxtail-400.jpg')), 'Good');
+  assert.equal(good.status, 303);
+  const [row] = await db.query("SELECT image_key FROM products WHERE name='Upload Good'");
+  assert.equal((await owner.get(`/uploads/${row.image_key.slice(2)}-800.webp`)).status, 200);
+});
+
+test('Stripe messages must be signed, and count once', async () => {
+  const o = await place({ source: 'web', payment: 'card' });
+  const body = JSON.stringify({ id: 'evt_test_1', type: 'payment_intent.succeeded', data: { object: { id: o.payment_ref, amount_received: o.total_cents, metadata: { order_id: String(o.id) } } } });
+  const send = (sig) => fetch(`${base}/webhooks/stripe`, { method: 'POST', body, headers: { 'content-type': 'application/json', 'stripe-signature': sig } });
+  assert.equal((await send('t=1,v1=bad')).status, 400);
+  assert.equal((await S.repo.byId(o.id)).status, 'pending_payment');
+  const sig = require('stripe').webhooks.generateTestHeaderString({ payload: body, secret: 'whsec_test_only' });
+  const rs = await Promise.all([send(sig), send(sig), send(sig)]);
+  assert.ok(rs.every((r) => r.status === 200));
+  assert.equal((await S.repo.byId(o.id)).status, 'confirmed');
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM payments WHERE order_id=?', [o.id])).n, 1);
+  assert.equal((await db.one('SELECT COUNT(*) AS n FROM notifications_log WHERE dedupe_key LIKE ?', [`confirmed:${o.id}%`])).n, 1, 'one confirmation email');
+});
+
+test('orders are private: only the secret link or matching details open them', async () => {
+  const o = await place(); const c = client();
+  assert.equal((await c.get(`/order/${o.id}`)).status, 404);
+  assert.equal((await c.get(`/order/${o.token}`)).status, 200);
+  assert.doesNotMatch((await c.post('/track', { number: o.number, contact: 'wrong@example.com' })).to || '', /order/);
+});
+
+test('a sign-in link works once', async () => {
+  const token = await S.customers.createLoginLink('person@example.com', new Date());
+  const c = client();
+  assert.equal((await c.get(`/account/open?token=${token}`)).status, 200, 'opening the link alone does not use it up');
+  assert.equal((await c.post('/account/open', { token })).to, '/account');
+  assert.match((await c.get('/account')).text, /MJ-/);
+  assert.equal((await client().post('/account/open', { token })).status, 410);
+});
+
+test('scheduled jobs need the key and are safe to run twice', async () => {
+  assert.equal((await fetch(`${base}/cron/expire-holds`)).status, 403);
+  assert.equal((await fetch(`${base}/cron/expire-holds?key=dev-only-CRON_SECRET`)).status, 200);
+  const count = async () => (await db.one('SELECT COUNT(*) AS n FROM notifications_log')).n;
+  const noon = new Date(S.sched.toUtc(S.sched.addDays(S.days[0], -1), '20:00'));
+  const before = await count();
+  await S.jobs.reminders(noon); await S.jobs['cook-sheet'](noon); const once = await count();
+  await S.jobs.reminders(noon); await S.jobs['cook-sheet'](noon);
+  assert.ok(once > before); assert.equal(await count(), once);
+});
+
+test('old addresses redirect, unknown ones are a proper 404, and headers are set', async () => {
+  const c = client();
+  for (const [from, to] of Object.entries({ '/food/bbq-fried-chicken/': '/menu/bbq-chicken', '/contact-us/': '/contact', '/gallery-grid-view/': '/gallery' })) { const r = await c.get(from); assert.equal(r.status, 301); assert.equal(r.to, to); }
+  const r = await c.get('/nope'); assert.equal(r.status, 404);
+  assert.match(r.headers.get('content-security-policy'), /script-src 'self' https:\/\/js\.stripe\.com/); assert.equal(r.headers.get('x-powered-by'), null);
+  assert.equal(new Set((await c.get('/sitemap.xml')).text.match(/<loc>[^<]+/g)).size > 10, true);
+});

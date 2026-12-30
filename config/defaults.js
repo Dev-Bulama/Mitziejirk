@@ -27,7 +27,7 @@ module.exports = {
   low_stock_at: S('Ordering', 'Show "Only X left" at', 'int', 5, { min: 0, max: 50 }),
   cancel_hours: S('Ordering', 'Free cancellation until (hours before)', 'int', 24, { min: 0, max: 168 }),
 
-  hst_basis_points: S('Money', 'HST rate (1300 means 13%)', 'int', 1300, { placeholder: true, min: 0, max: 3000 }),
+  hst_basis_points: S('Money', 'HST rate (%)', 'percent', 1300, { placeholder: true, min: 0, max: 3000 }),
   prices_include_tax: S('Money', 'Menu prices already include HST', 'bool', false, { placeholder: true }),
   hst_number: S('Money', 'HST number (shown on receipts)', 'text', ''),
   tips_enabled: S('Money', 'Ask for an optional tip', 'bool', true, { placeholder: true }),

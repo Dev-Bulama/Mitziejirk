@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title><%= title %> | Mitzie's kitchen</title><link rel="icon" href="/img/favicon-32.png"><link rel="stylesheet" href="<%= asset('css/app.css') %>"><script src="<%= asset('js/admin.js') %>" defer></script></head>
+<body class="bg-ash">
+<a class="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:top-2 focus:left-2 focus:bg-white focus:p-3" href="#main">Skip to content</a>
+<% if (!locals.user) { %><main id="main"><%- body %></main><% } else { const on = (h) => path === h || (h !== '/admin' && path.startsWith(h + '/')); %>
+<div class="lg:grid lg:grid-cols-[230px_minmax(0,1fr)] min-h-screen">
+  <header class="bg-char text-white on-dark no-print lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+    <div class="flex items-center justify-between px-4 min-h-[60px]"><a href="/admin" class="font-extrabold text-xl">Mitzie's kitchen</a><button type="button" class="lg:hidden js-need inline-flex items-center gap-2 min-h-touch px-2 font-bold" data-nav aria-expanded="false" aria-controls="nav"><%- icon('menu') %>Menu</button></div>
+    <nav id="nav" aria-label="Admin" class="px-2 pb-4"><ul class="grid grid-cols-2 gap-1 lg:grid-cols-1"><% nav.forEach(n => { %><li><a href="<%= n[0] %>" <%- on(n[0]) ? 'aria-current="page"' : '' %> class="flex items-center gap-3 min-h-[46px] px-3 rounded font-bold <%= on(n[0]) ? 'bg-white text-char' : 'hover:bg-white/10' %>"><%- icon(n[2]) %><%= n[1] %></a></li><% }) %></ul>
+    <div class="mt-4 pt-3 px-3 border-t border-white/20 flex lg:block justify-between items-center gap-4"><p class="text-base"><%= user.name %></p><div class="flex gap-4 items-center"><a class="underline inline-flex items-center min-h-touch" href="/">View website</a><form method="post" action="/admin/logout"><%- csrfField %><button class="underline min-h-touch">Sign out</button></form></div></div></nav>
+  </header>
+  <main id="main" class="px-4 py-5 md:p-8 min-w-0 max-w-[1240px] w-full admin">
+    <div data-new class="mb-4 no-print" hidden><a class="btn-red w-full" href="/admin"><span data-new-text></span></a></div>
+    <% if (s.paused) { %><p class="notice notice-error mb-4 no-print"><%- icon('alert') %><span><strong>New orders are stopped.</strong> <% if (user.role === 'owner') { %><a class="link" href="/admin/settings#kitchen">Change this in Settings</a><% } %></span></p><% } %>
+    <% flash.forEach(f => { %><p class="notice <%= f.type === 'error' ? 'notice-error' : 'notice-good' %> mb-4 bg-white no-print" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><%- icon(f.type === 'error' ? 'alert' : 'check') %><span class="font-bold"><%= f.message %></span></p><% }) %>
+    <%- body %>
+  </main>
+</div><% } %>
+<p id="announce" class="sr-only" role="status"></p>
+</body></html>
