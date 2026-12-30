@@ -8,42 +8,25 @@ Not yet tried on a real cPanel account. The steps were rehearsed from the ZIP on
 
 - cPanel must have **Setup Node.js App** (from CloudLinux). If it does not, ask the host to turn it on.
 - Node 20.9 or newer in its version list.
-- A mailbox with SMTP details, and Stripe keys (test keys for staging).
+- A mailbox (cPanel > Email Accounts) and its password. Stripe keys can come later.
+- Terminal, in cPanel.
 
-## 1. Database
-
-cPanel > MySQL Databases: create a database and a user, and add the user with **All Privileges**. Names get your account's prefix, like `acct_mitzies`.
-
-## 2. Files
+## 1. Address and SSL
 
 1. cPanel > Domains: create `staging.mitziesjerkkitchen.ca`. Set its document root **outside** `public_html`, such as `staging.mitziesjerkkitchen.ca`. Inside `public_html`, WordPress's own rules can take over its pages.
-2. File Manager: in your home folder (`/home/ACCT`), make two folders, `mitzies` and `mitzies-uploads`.
-3. Upload `mitzies-site.zip` into `mitzies` and extract it there. `app.js` must sit directly inside `mitzies`. Then delete the ZIP.
+2. If the domain's DNS is not run by this host, add an `A` record for `staging` there, with the same IP address as the main site.
+3. cPanel > SSL/TLS Status > Run AutoSSL. Then Domains > Force HTTPS Redirect, for staging only.
 
-`npm run package` makes the ZIP again, in `storage/`, from the last commit.
+## 2. Database
 
-## 3. Settings file
+cPanel > MySQL Databases: create a **new** database and a user, and add the user with **All Privileges**. Never use the WordPress database. Names get your account's prefix, like `acct_mitzies`. Keep the password; step 5 asks for it.
 
-1. File Manager > Settings > **Show Hidden Files**.
-2. In `mitzies`, copy `.env.example` to `.env`, then edit `.env`:
+## 3. Files
 
-| Name | Staging value |
-|---|---|
-| `SITE_URL` | `https://staging.mitziesjerkkitchen.ca` |
-| `STAGING` | `1` |
-| `DB_NAME` `DB_USER` `DB_PASSWORD` | from step 1, with the prefix. Put the password in single quotes |
-| `DB_HOST` | leave `127.0.0.1`. If it does not connect, use `localhost` |
-| `SESSION_SECRET` `CRON_SECRET` | two different long random strings, 40 letters and numbers or more |
-| `UPLOAD_DIR` | `/home/ACCT/mitzies-uploads` |
-| `UBER_CLIENT_ID` `UBER_CLIENT_SECRET` `UBER_CUSTOMER_ID` | Uber Direct dashboard. Leave empty to book couriers by hand |
-| `SMTP_HOST` `SMTP_USER` `SMTP_PASSWORD` | cPanel > Email Accounts > Connect Devices |
-| `STRIPE_...` | leave empty until there is a Stripe account |
+1. File Manager: in your home folder (`/home/ACCT`), make a folder `mitzies`.
+2. Upload `mitzies-site.zip` into it and extract it there. `app.js` must sit directly inside `mitzies`. Then delete the ZIP.
 
-3. Right-click `.env` > Change Permissions > `600`, so only you can read it.
-
-Leave the other lines as they are.
-
-## 4. The app, tables and first sign-in
+## 4. The app
 
 cPanel > Setup Node.js App > Create application:
 
@@ -55,45 +38,35 @@ cPanel > Setup Node.js App > Create application:
 | Application URL | `staging.mitziesjerkkitchen.ca` |
 | Application startup file | `app.js` |
 
-Do not add variables here: `.env` has them, and a value typed here would win over it. Press Create, then **Run NPM Install**.
+Do not add variables here. The next step saves them in a file, and a value typed here would win over it. Press Create, then **Run NPM Install**.
 
 If the photo tool (`sharp`) will not install, the site still runs. New photos are then used at their original size, so ask for photos under 1 MB.
 
-At the top of the page, cPanel shows a command starting `source /home/ACCT/nodevenv/...`. Paste it into cPanel > Terminal. Then run these, with the owner's real name and email:
+## 5. Settings, tables and first sign-in
+
+At the top of the app's page, cPanel shows a command starting `source /home/ACCT/nodevenv/...`. Paste it into cPanel > Terminal. Then run:
 
 ```bash
-npm run setup
+npm run begin
 ```
 
-```bash
-npm run admin -- "Mitzie" owner@example.com
-```
+It asks for the web address, the database from step 2, the mailbox that sends emails, and the owner's email and new password. It checks the database and mailbox as you go. Passwords do not show as you type. If it stops, run it again.
 
-The second asks for a password of 12 characters or more. There is no default password. If there is no Terminal, ask the host to turn on Terminal or SSH.
+Go back to the app's page and press **Restart**. `https://staging.mitziesjerkkitchen.ca/healthz` should say `ok`. Then sign in at `/admin` and save the e-Transfer email in Settings, or nobody can pay.
 
-Go back to the app's page and press **Restart**. Open `https://staging.mitziesjerkkitchen.ca/healthz`. It should say `ok`. Then sign in at `/admin` and save the e-Transfer email in Settings, or nobody can pay.
-
-## 5. Stripe webhook
-
-Skip this if there is no Stripe account yet; see "No Stripe yet?" in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#before-you-start). Otherwise, as in [DEPLOY-HPANEL.md, step 5](DEPLOY-HPANEL.md#5-stripe-webhook). If Stripe reports a 403 or 406, ask the host to exclude `/webhooks/stripe` from ModSecurity.
+No Terminal? Ask the host to turn on Terminal or SSH. To change a setting later, edit `.env` in `mitzies` (File Manager > Settings > Show Hidden Files), then Restart. `.env.example` explains each line.
 
 ## 6. Scheduled jobs
 
-cPanel > Cron Jobs:
+`npm run begin` ends by printing three lines, each with its times. Add them in cPanel > Cron Jobs. They hold a private key, so do not share them. The hourly `reminders` job also places weekly orders.
 
-| Minute / hour | Command |
-|---|---|
-| `*/5 * * * *` | `curl -fsS -H "x-cron-key: CRON_SECRET" https://staging.mitziesjerkkitchen.ca/cron/expire-holds >/dev/null` |
-| `7 * * * *` | the same, with `/cron/reminders` (also places weekly orders) |
-| `12 * * * *` | the same, with `/cron/cook-sheet` |
+## 7. Stripe webhook
 
-## 7. SSL
-
-cPanel > SSL/TLS Status > Run AutoSSL. Then cPanel > Domains > Force HTTPS Redirect.
+Skip this if there is no Stripe account yet; see "No Stripe yet?" in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#before-you-start). Otherwise, as in [DEPLOY-HPANEL.md, step 5](DEPLOY-HPANEL.md#5-stripe-webhook). If Stripe reports a 403 or 406, ask the host to exclude `/webhooks/stripe` from ModSecurity.
 
 ## 8. Check, then go live
 
-Use the checklist and the go-live steps in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#8-check-staging). To switch the domain, back up WordPress, then create a second Node.js app on the main domain with the live variables and an empty database.
+Use the checklist and the go-live steps in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#8-check-staging). From a computer with the code, `npm run check -- https://staging.mitziesjerkkitchen.ca` places a made-up order in a real browser and cancels it. To switch the domain, back up WordPress, then create a second Node.js app on the main domain with the live variables and an empty database.
 
 ## Updating
 

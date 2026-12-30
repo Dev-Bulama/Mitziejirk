@@ -7,7 +7,7 @@ The full brief is `docs/BRIEF.md`. It is the source of truth; read it before wor
 
 All phases are built. **Not deployed.** Never replace the live site without separate approval.
 Not yet tested: real Stripe (the user has no test keys for now; `tests/stripe.test.js` uses a stand-in library), real SMTP, a real Hostinger or cPanel account, screen readers, real Uber Direct (`tests/extras.test.js` uses a stand-in).
-Hosting: the user chose cPanel. Staging is not set up yet.
+Hosting: the user chose cPanel. Staging is not set up yet; it waits for the user's steps in cPanel.
 Findings, sitemap and conflicts: `docs/PHASE-0.md`. Open business facts: `OWNER-QUESTIONS.md`.
 
 ## How to work
@@ -68,6 +68,8 @@ On char, use white or gold for small text; neither red nor smoke passes there.
 | `npm run dev` | Start on port 3000 |
 | `npm run css` | Rebuild CSS after changing views. Commit the result |
 | `npm test` | All tests. Each file makes its own `mitzies_test_*` database |
+| `npm run begin` | First set-up on a host: writes `.env`, tables, menu, owner sign-in |
+| `npm run check -- URL` | Orders on a running **test** site in a browser. Refuses a site Google may list |
 | `npm run package` | Make the cPanel upload ZIP in `storage/` from the last commit |
 | `npm run demo` | **Deletes all orders** and adds made-up ones. Refuses in production |
 | `npm run screenshots` | Needs demo data, a running app and Playwright |

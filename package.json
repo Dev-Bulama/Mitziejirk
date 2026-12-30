@@ -15,9 +15,11 @@
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
     "setup": "node scripts/migrate.js && node scripts/seed.js",
+    "begin": "node scripts/begin.js",
     "admin": "node scripts/create-admin.js",
     "demo": "node scripts/demo-data.js",
     "screenshots": "node scripts/screenshots.js",
+    "check": "node scripts/check-site.js",
     "package": "sh scripts/package.sh"
   },
   "repository": {
