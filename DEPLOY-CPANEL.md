@@ -23,8 +23,13 @@ cPanel > MySQL Databases: create a **new** database and a user, and add the user
 
 ## 3. Files
 
-1. File Manager: in your home folder (`/home/ACCT`), make a folder `mitzies`.
-2. Upload `mitzies-site.zip` into it and extract it there. `app.js` must sit directly inside `mitzies`. Then delete the ZIP.
+cPanel > Terminal. This makes a folder `mitzies` in your home folder, outside `public_html`:
+
+```bash
+git clone --depth 1 https://github.com/Dev-Bulama/Mitziejirk.git ~/mitzies
+```
+
+No Git on the host? Make the folder `mitzies` in File Manager and extract `mitzies-site.zip` into it, so `app.js` sits directly inside. The site then does not update by itself.
 
 ## 4. The app
 
@@ -58,7 +63,7 @@ No Terminal? Ask the host to turn on Terminal or SSH. To change a setting later,
 
 ## 6. Scheduled jobs
 
-`npm run begin` ends by printing three lines, each with its times. Add them in cPanel > Cron Jobs. They hold a private key, so do not share them. The hourly `reminders` job also places weekly orders.
+`npm run begin` ends by printing the lines to add, each with its times: three jobs, and one that updates the site from GitHub. Add them in cPanel > Cron Jobs. They hold a private key, so do not share them. The hourly `reminders` job also places weekly orders.
 
 ## 7. Stripe webhook
 
@@ -70,11 +75,18 @@ Use the checklist and the go-live steps in [DEPLOY-HPANEL.md](DEPLOY-HPANEL.md#8
 
 ## Updating
 
-1. Back up the database.
-2. Upload the new ZIP and extract it over the old files. `.env` and the photos are not in the ZIP, so they stay.
-3. Run NPM Install.
-4. In Terminal, run `npm run setup`.
-5. Press **Restart**.
+With the update job from step 6, the host looks at GitHub every 5 minutes. When there is a new version it installs it, updates the database and restarts. If the new version does not start, it puts the last one back.
+
+| I want to | In Terminal, after the `source` command |
+|---|---|
+| Update now | `npm run deploy` |
+| Install again, even with nothing new | `npm run deploy -- --force` |
+| See what happened | `tail -50 storage/deploy.log` |
+| Stop updating by itself | Delete that line in Cron Jobs |
+
+It follows the branch that was cloned. Do not edit code on the host, because the next update replaces it. `.env` and photos are never touched. **Use this on staging.** On the live site, back up the database and update by hand.
+
+From a ZIP: back up the database, extract the new ZIP over the old files, Run NPM Install, run `npm run setup`, then Restart.
 
 ## Backups and rolling back
 

@@ -89,6 +89,6 @@ async function mailbox() {
   console.log(`\nDone. ${email} can sign in at ${config.siteUrl}/admin\n\nNow press Restart on the Node.js app page. Then add these in cPanel > Cron Jobs.\nThey hold a private key, so do not share them.\n
 Every 5 minutes  (*/5 * * * *)\n${curl('expire-holds')}\n
 Every hour  (7 * * * *)\n${curl('reminders')}\n
-Every hour  (12 * * * *)\n${curl('cook-sheet')}\n${os.EOL}`);
+Every hour  (12 * * * *)\n${curl('cook-sheet')}\n${fs.existsSync(path.join(ROOT, '.git')) ? `\nEvery 5 minutes  (*/5 * * * *), to update this site by itself from GitHub\n/bin/bash ${ROOT}/scripts/deploy.sh >> ${ROOT}/storage/deploy.log 2>&1\n` : ''}${os.EOL}`);
   process.exit(0);
 })().catch((e) => { console.error(`\n${e.message}`); process.exit(1); });

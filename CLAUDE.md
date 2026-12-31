@@ -70,6 +70,7 @@ On char, use white or gold for small text; neither red nor smoke passes there.
 | `npm test` | All tests. Each file makes its own `mitzies_test_*` database |
 | `npm run begin` | First set-up on a host: writes `.env`, tables, menu, owner sign-in |
 | `npm run check -- URL` | Orders on a running **test** site in a browser. Refuses a site Google may list |
+| `npm run deploy` | On the host: pull from GitHub, install, migrate, restart, undo if broken. Staging's cron runs it, so **every push to the cloned branch goes to staging** |
 | `npm run package` | Make the cPanel upload ZIP in `storage/` from the last commit |
 | `npm run demo` | **Deletes all orders** and adds made-up ones. Refuses in production |
 | `npm run screenshots` | Needs demo data, a running app and Playwright |
